@@ -1,0 +1,26 @@
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import Layout from './components/Layout';
+import Home from './pages/Home';
+import Convolution from './pages/Convolution';
+import Fourier from './pages/Fourier';
+import FourierSeries from './pages/FourierSeries';
+import Laplace from './pages/Laplace';
+import ZTransform from './pages/ZTransform';
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="convolution" element={<Convolution />} />
+        <Route path="fourier" element={<Fourier />} />
+        <Route path="fourier-series" element={<FourierSeries />} />
+        <Route path="laplace" element={<Laplace />} />
+        <Route path="ztransform" element={<ZTransform />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default App;
