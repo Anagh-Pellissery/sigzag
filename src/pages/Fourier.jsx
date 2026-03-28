@@ -1,13 +1,23 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Line, Sphere, Text } from '@react-three/drei';
 import * as THREE from 'three';
+const MouseRotationGroup = ({ children }) => {
+  const groupRef = useRef();
+  useFrame((state) => {
+    const targetX = state.pointer.y * Math.PI * 0.25;
+    const targetY = state.pointer.x * Math.PI * 0.5;
+    groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * 0.1;
+    groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * 0.1;
+  });
+  return <group ref={groupRef}>{children}</group>;
+};
 
-const FourierVisualizer = ({ windingFreq, signalType }) => {
+const FourierVisualizer = ({ windingFreq, signalType, amplitude, frequency }) => {
   const f = (t) => {
-    if (signalType === 'dual_sine') return Math.cos(2 * Math.PI * 2 * t) + 0.5 * Math.cos(2 * Math.PI * 5 * t);
-    if (signalType === 'square') return Math.sin(2 * Math.PI * 2 * t) > 0 ? 1 : -1;
-    if (signalType === 'sawtooth') return (2 * t) % 2 - 1;
+    if (signalType === 'dual_sine') return amplitude * (Math.cos(2 * Math.PI * 2 * frequency * t) + 0.5 * Math.cos(2 * Math.PI * 5 * frequency * t));
+    if (signalType === 'square') return amplitude * (Math.sin(2 * Math.PI * 2 * frequency * t) > 0 ? 1 : -1);
+    if (signalType === 'sawtooth') return amplitude * ((2 * frequency * t) % 2 - 1);
     return 0;
   };
 
@@ -39,7 +49,7 @@ const FourierVisualizer = ({ windingFreq, signalType }) => {
       points: pts, 
       centerOfMass: new THREE.Vector3(cmX / count, cmY / count, 0)
     };
-  }, [windingFreq, signalType]);
+  }, [windingFreq, signalType, amplitude, frequency]);
 
   return (
     <group>
@@ -69,6 +79,8 @@ const FourierVisualizer = ({ windingFreq, signalType }) => {
 const Fourier = () => {
   const [windingFreq, setWindingFreq] = useState(0.5);
   const [signalType, setSignalType] = useState('dual_sine');
+  const [amplitude, setAmplitude] = useState(1);
+  const [frequency, setFrequency] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const reqRef = useRef();
 
@@ -96,9 +108,10 @@ const Fourier = () => {
         <Canvas camera={{ position: [3, 2, 3], fov: 50 }}>
           <color attach="background" args={['#050505']} />
           <ambientLight intensity={1} />
-          <FourierVisualizer windingFreq={windingFreq} signalType={signalType} />
+          <MouseRotationGroup>
+            <FourierVisualizer windingFreq={windingFreq} signalType={signalType} amplitude={amplitude} frequency={frequency} />
+          </MouseRotationGroup>
           <OrbitControls 
-            enablePan={false} 
             maxDistance={10} 
             minDistance={1}
             target={[0, 0, -1.5]}
@@ -112,7 +125,7 @@ const Fourier = () => {
           <p className="hero-subtitle" style={{ textAlign: 'left', margin: 0 }}>Wrap a signal around a circle to discover its hidden frequencies.</p>
         </div>
         
-        <div className="controls-panel glass-panel ui-content">
+        <div className="controls-panel glass-panel ui-content" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
           <div className="control-group">
             <span className="control-label">Signal</span>
             <select style={{background: 'transparent', color: '#fff', border: '1px solid #444', padding: '5px'}} value={signalType} onChange={(e) => setSignalType(e.target.value)}>
@@ -120,6 +133,14 @@ const Fourier = () => {
               <option value="square">Square Wave</option>
               <option value="sawtooth">Sawtooth</option>
             </select>
+          </div>
+          <div className="control-group">
+            <span className="control-label">Amplitude: {amplitude.toFixed(1)}</span>
+            <input type="range" min="0.1" max="5" step="0.1" value={amplitude} onChange={(e) => setAmplitude(parseFloat(e.target.value))} />
+          </div>
+          <div className="control-group">
+            <span className="control-label">Freq Mult: {frequency.toFixed(1)}x</span>
+            <input type="range" min="0.2" max="5" step="0.2" value={frequency} onChange={(e) => setFrequency(parseFloat(e.target.value))} />
           </div>
           <div className="control-group">
             <span className="control-label">Winding Frequency ({windingFreq.toFixed(2)} Hz)</span>

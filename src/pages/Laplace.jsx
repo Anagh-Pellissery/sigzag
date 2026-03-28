@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
+const MouseRotationGroup = ({ children }) => {
+  const groupRef = useRef();
+  useFrame((state) => {
+    const targetX = state.pointer.y * Math.PI * 0.25;
+    const targetY = state.pointer.x * Math.PI * 0.5;
+    groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * 0.1;
+    groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * 0.1;
+  });
+  return <group ref={groupRef}>{children}</group>;
+};
 
 const LaplaceVisualizer = ({ poles, zeros }) => {
   return (
@@ -55,7 +65,9 @@ const Laplace = () => {
         <Canvas camera={{ position: [5, 5, 10], fov: 50 }}>
           <color attach="background" args={['#050505']} />
           <ambientLight intensity={1} />
-          <LaplaceVisualizer poles={system.poles} zeros={system.zeros} />
+          <MouseRotationGroup>
+            <LaplaceVisualizer poles={system.poles} zeros={system.zeros} />
+          </MouseRotationGroup>
           <OrbitControls />
         </Canvas>
       </div>

@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text, Ring } from '@react-three/drei';
+const MouseRotationGroup = ({ children }) => {
+  const groupRef = useRef();
+  useFrame((state) => {
+    const targetX = state.pointer.y * Math.PI * 0.25;
+    const targetY = state.pointer.x * Math.PI * 0.5;
+    groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * 0.1;
+    groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * 0.1;
+  });
+  return <group ref={groupRef}>{children}</group>;
+};
 
 const ZTransformVisualizer = ({ poles }) => {
   return (
@@ -50,7 +60,9 @@ const ZTransform = () => {
           <color attach="background" args={['#050505']} />
           <ambientLight intensity={1} />
           <directionalLight position={[10, 10, 5]} intensity={1} />
-          <ZTransformVisualizer poles={poles} />
+          <MouseRotationGroup>
+            <ZTransformVisualizer poles={poles} />
+          </MouseRotationGroup>
           <OrbitControls />
         </Canvas>
       </div>
