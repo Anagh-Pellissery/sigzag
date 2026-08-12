@@ -1,28 +1,39 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Line, Sphere, Text } from '@react-three/drei';
 import * as THREE from 'three';
+
 const MouseRotationGroup = ({ children }) => {
   const groupRef = useRef();
   useFrame((state) => {
-    const targetX = state.pointer.y * Math.PI * 0.25;
-    const targetY = state.pointer.x * Math.PI * 0.5;
-    groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * 0.1;
-    groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * 0.1;
+    if (!groupRef.current) return;
+    const targetX = state.pointer.y * Math.PI * 0.1;
+    const targetY = state.pointer.x * Math.PI * 0.2;
+    groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * 0.05;
+    groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * 0.05;
   });
   return <group ref={groupRef}>{children}</group>;
 };
 
 const FourierVisualizer = ({ windingFreq, signalType, amplitude, frequency }) => {
-  const f = (t) => {
-    if (signalType === 'dual_sine') return amplitude * (Math.cos(2 * Math.PI * 2 * frequency * t) + 0.5 * Math.cos(2 * Math.PI * 5 * frequency * t));
-    if (signalType === 'square') return amplitude * (Math.sin(2 * Math.PI * 2 * frequency * t) > 0 ? 1 : -1);
-    if (signalType === 'sawtooth') return amplitude * ((2 * frequency * t) % 2 - 1);
+  const evaluateSignal = useCallback((t) => {
+    if (signalType === 'dual_sine') {
+      return amplitude * (Math.cos(2 * Math.PI * 2 * frequency * t) + 0.6 * Math.cos(2 * Math.PI * 5 * frequency * t));
+    }
+    if (signalType === 'square') {
+      return amplitude * (Math.sin(2 * Math.PI * 2 * frequency * t) >= 0 ? 1 : -1);
+    }
+    if (signalType === 'sawtooth') {
+      const cycle = (2 * frequency * t) % 2;
+      return amplitude * (cycle - 1);
+    }
+    if (signalType === 'gaussian') {
+      return amplitude * Math.exp(-Math.pow((t - 1.5) * 3, 2));
+    }
     return 0;
-  };
+  }, [signalType, amplitude, frequency]);
 
-  // Time domain wrapping
-  // We map the 1D signal to a 3D spiral based on the winding frequency
+  // Compute 3D winding spiral points and center of mass for active windingFreq
   const { points, centerOfMass } = useMemo(() => {
     const pts = [];
     let cmX = 0;
@@ -32,12 +43,11 @@ const FourierVisualizer = ({ windingFreq, signalType, amplitude, frequency }) =>
     let count = 0;
 
     for (let t = 0; t <= tMax; t += dt) {
-      const val = f(t);
-      // Euler's formula: e^(-i * 2 * pi * f_w * t) -> cos(-theta) + i sin(-theta)
+      const val = evaluateSignal(t);
       const theta = -2 * Math.PI * windingFreq * t;
       const x = val * Math.cos(theta);
       const y = val * Math.sin(theta);
-      const z = -t; // let time extend backwards into the screen
+      const z = -t; // Time extends backwards
       
       pts.push(new THREE.Vector3(x, y, z));
       cmX += x;
@@ -49,35 +59,80 @@ const FourierVisualizer = ({ windingFreq, signalType, amplitude, frequency }) =>
       points: pts, 
       centerOfMass: new THREE.Vector3(cmX / count, cmY / count, 0)
     };
-  }, [windingFreq, signalType, amplitude, frequency]);
+  }, [windingFreq, evaluateSignal]);
+
+  // Compute full frequency spectrum curve |X(f)| across f = 0 to 6 Hz
+  const spectrumPoints = useMemo(() => {
+    const pts = [];
+    const tMax = 3;
+    const dt = 0.01;
+    for (let f = 0; f <= 6; f += 0.05) {
+      let cmX = 0;
+      let cmY = 0;
+      let count = 0;
+      for (let t = 0; t <= tMax; t += dt) {
+        const val = evaluateSignal(t);
+        const theta = -2 * Math.PI * f * t;
+        cmX += val * Math.cos(theta);
+        cmY += val * Math.sin(theta);
+        count++;
+      }
+      const mag = Math.hypot(cmX / count, cmY / count);
+      // Map frequency f to X axis: f - 3, mag to Y axis: -2.5 + mag * 2
+      pts.push(new THREE.Vector3(f - 3, -2.2 + mag * 2.5, 0.5));
+    }
+    return pts;
+  }, [evaluateSignal]);
+
+  // Active frequency marker on spectrum graph
+  const activeSpectrumPos = useMemo(() => {
+    const cmX = centerOfMass.x;
+    const cmY = centerOfMass.y;
+    const mag = Math.hypot(cmX, cmY);
+    return new THREE.Vector3(windingFreq - 3, -2.2 + mag * 2.5, 0.5);
+  }, [windingFreq, centerOfMass]);
 
   return (
     <group>
       {/* Center of mass pointer */}
-      <Line points={[new THREE.Vector3(0,0,0), centerOfMass]} color="#00f0ff" lineWidth={2} />
-      <Sphere position={centerOfMass} args={[0.05, 16, 16]}>
+      <Line points={[new THREE.Vector3(0, 0, 0), centerOfMass]} color="#00f0ff" lineWidth={3} />
+      <Sphere position={centerOfMass} args={[0.07, 16, 16]}>
         <meshBasicMaterial color="#00f0ff" />
       </Sphere>
-      <Text position={[centerOfMass.x, centerOfMass.y + 0.2, 0]} fontSize={0.2} color="#00f0ff">
-        Center of Mass
+      <Text position={[centerOfMass.x, centerOfMass.y + 0.25, 0]} fontSize={0.22} color="#00f0ff">
+        Center of Mass ({centerOfMass.length().toFixed(2)})
       </Text>
 
-      {/* The wrapped signal */}
-      <Line points={points} color="#ff003c" lineWidth={2} />
+      {/* The 3D wrapped spiral signal */}
+      <Line points={points} color="#ff003c" lineWidth={3} />
 
       {/* Axes */}
-      <Line points={[new THREE.Vector3(-2, 0, 0), new THREE.Vector3(2, 0, 0)]} color="#444" />
-      <Line points={[new THREE.Vector3(0, -2, 0), new THREE.Vector3(0, 2, 0)]} color="#444" />
-      <Line points={[new THREE.Vector3(0, 0, -3), new THREE.Vector3(0, 0, 0)]} color="#444" />
+      <Line points={[new THREE.Vector3(-2, 0, 0), new THREE.Vector3(2, 0, 0)]} color="#555555" />
+      <Line points={[new THREE.Vector3(0, -2, 0), new THREE.Vector3(0, 2, 0)]} color="#555555" />
+      <Line points={[new THREE.Vector3(0, 0, -3), new THREE.Vector3(0, 0, 0)]} color="#555555" />
       <Text position={[2.2, 0, 0]} fontSize={0.2} color="#aaa">Re</Text>
       <Text position={[0, 2.2, 0]} fontSize={0.2} color="#aaa">Im</Text>
-      <Text position={[0, 0, -3.2]} fontSize={0.2} color="#aaa">Time</Text>
+      <Text position={[0, 0, -3.2]} fontSize={0.2} color="#aaa">Time (t)</Text>
+
+      {/* Frequency Spectrum Graph |X(f)| at the bottom */}
+      <group position={[0, -0.5, 0]}>
+        <Line points={spectrumPoints} color="#00ff88" lineWidth={3} />
+        <Line points={[new THREE.Vector3(-3, -2.2, 0.5), new THREE.Vector3(3, -2.2, 0.5)]} color="#888888" />
+        <Text position={[3.4, -2.2, 0.5]} fontSize={0.2} color="#00ff88">f (Hz)</Text>
+        <Text position={[-3, -1.8, 0.5]} fontSize={0.2} color="#00ff88">Spectrum |X(f)|</Text>
+
+        {/* Current Winding Frequency Marker on Spectrum */}
+        <Sphere position={activeSpectrumPos} args={[0.08, 16, 16]}>
+          <meshBasicMaterial color="#ffff00" />
+        </Sphere>
+        <Line points={[new THREE.Vector3(windingFreq - 3, -2.2, 0.5), activeSpectrumPos]} color="#ffff00" lineWidth={2} />
+      </group>
     </group>
   );
 };
 
 const Fourier = () => {
-  const [windingFreq, setWindingFreq] = useState(0.5);
+  const [windingFreq, setWindingFreq] = useState(2.0);
   const [signalType, setSignalType] = useState('dual_sine');
   const [amplitude, setAmplitude] = useState(1);
   const [frequency, setFrequency] = useState(1);
@@ -91,7 +146,7 @@ const Fourier = () => {
         const delta = time - lastTime;
         lastTime = time;
         setWindingFreq((prev) => {
-          let next = prev + 0.001 * delta * 0.5;
+          let next = prev + 0.001 * delta * 0.4;
           if (next >= 6) next = 0;
           return next;
         });
@@ -105,57 +160,66 @@ const Fourier = () => {
   return (
     <>
       <div className="canvas-container">
-        <Canvas camera={{ position: [3, 2, 3], fov: 50 }}>
+        <Canvas camera={{ position: [3, 2, 4], fov: 50 }}>
           <color attach="background" args={['#050505']} />
           <ambientLight intensity={1} />
           <MouseRotationGroup>
             <FourierVisualizer windingFreq={windingFreq} signalType={signalType} amplitude={amplitude} frequency={frequency} />
           </MouseRotationGroup>
-          <OrbitControls 
-            maxDistance={10} 
-            minDistance={1}
-            target={[0, 0, -1.5]}
-          />
+          <OrbitControls maxDistance={12} minDistance={1} target={[0, -0.5, -1.5]} />
         </Canvas>
       </div>
 
-      <div className="ui-overlay ui-content">
-        <div style={{ padding: '2rem', pointerEvents: 'none' }}>
-          <h1 className="hero-title" style={{ fontSize: '2.5rem', textAlign: 'left', marginBottom: '0.5rem' }}>Fourier Transform</h1>
-          <p className="hero-subtitle" style={{ textAlign: 'left', margin: 0 }}>Wrap a signal around a circle to discover its hidden frequencies.</p>
+      <div className="ui-overlay">
+        <div className="header-panel">
+          <h1 className="hero-title" style={{ fontSize: '2.2rem', margin: 0 }}>Fourier Transform</h1>
+          <p className="hero-subtitle" style={{ fontSize: '1rem', margin: '0.25rem 0 0.75rem 0' }}>
+            Wrap signals into 3D spirals. Peak center of mass reveals hidden frequency components.
+          </p>
         </div>
-        
-        <div className="controls-panel glass-panel ui-content" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-          <div className="control-group">
-            <span className="control-label">Signal</span>
-            <select style={{background: 'transparent', color: '#fff', border: '1px solid #444', padding: '5px'}} value={signalType} onChange={(e) => setSignalType(e.target.value)}>
+
+        <div className="controls-panel glass-panel ui-content">
+          <div className="control-group" style={{ width: '100%' }}>
+            <span className="control-label">Signal Waveform</span>
+            <select value={signalType} onChange={(e) => setSignalType(e.target.value)} style={{ width: '100%' }}>
               <option value="dual_sine">Dual Sine (2Hz + 5Hz)</option>
-              <option value="square">Square Wave</option>
-              <option value="sawtooth">Sawtooth</option>
+              <option value="square">Square Wave (Harmonics)</option>
+              <option value="sawtooth">Sawtooth Wave</option>
+              <option value="gaussian">Gaussian Pulse</option>
             </select>
           </div>
-          <div className="control-group">
+
+          <div className="control-group" style={{ width: '100%' }}>
             <span className="control-label">Amplitude: {amplitude.toFixed(1)}</span>
-            <input type="range" min="0.1" max="5" step="0.1" value={amplitude} onChange={(e) => setAmplitude(parseFloat(e.target.value))} />
+            <input type="range" min="0.2" max="3" step="0.1" value={amplitude} onChange={(e) => setAmplitude(parseFloat(e.target.value))} />
           </div>
-          <div className="control-group">
-            <span className="control-label">Freq Mult: {frequency.toFixed(1)}x</span>
-            <input type="range" min="0.2" max="5" step="0.2" value={frequency} onChange={(e) => setFrequency(parseFloat(e.target.value))} />
+
+          <div className="control-group" style={{ width: '100%' }}>
+            <span className="control-label">Frequency Mult: {frequency.toFixed(1)}x</span>
+            <input type="range" min="0.5" max="3" step="0.1" value={frequency} onChange={(e) => setFrequency(parseFloat(e.target.value))} />
           </div>
-          <div className="control-group">
-            <span className="control-label">Winding Frequency ({windingFreq.toFixed(2)} Hz)</span>
+
+          <div className="control-group" style={{ width: '100%' }}>
+            <span className="control-label">Winding Freq: {windingFreq.toFixed(2)} Hz</span>
             <input 
               type="range" 
-              min="0" max="6" step="0.05" 
+              min="0" max="6" step="0.02" 
               value={windingFreq} 
               onChange={(e) => setWindingFreq(parseFloat(e.target.value))} 
             />
           </div>
-          <button className="btn" onClick={() => setIsPlaying(!isPlaying)}>
-            {isPlaying ? 'Pause' : 'Play'}
-          </button>
-          <button className="btn" onClick={() => setWindingFreq(2)}>Find 2Hz</button>
-          <button className="btn" onClick={() => setWindingFreq(5)}>Find 5Hz</button>
+
+          <div className="control-row">
+            <button className="btn" onClick={() => setIsPlaying(!isPlaying)}>
+              {isPlaying ? 'Pause Sweep' : 'Auto Sweep'}
+            </button>
+            <button className="btn" onClick={() => setWindingFreq(2.0)}>
+              Snap 2Hz
+            </button>
+            <button className="btn" onClick={() => setWindingFreq(5.0)}>
+              Snap 5Hz
+            </button>
+          </div>
         </div>
       </div>
     </>

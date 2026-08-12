@@ -1,46 +1,65 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Line, Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, lenG }) => {
-  // Define our functions based on props
-  const getVal = (type, x, amp, len) => {
+  // Evaluates signal values
+  const getVal = useCallback((type, x, amp, len) => {
     const halfLen = len / 2;
     if (type === 'square') return (x >= -halfLen && x <= halfLen) ? amp : 0;
     if (type === 'triangle') return (x >= -halfLen && x <= halfLen) ? amp * (1 - Math.abs(x) / halfLen) : 0;
-    if (type === 'sine') return (x >= -halfLen && x <= halfLen) ? amp * Math.sin(x * (2 * Math.PI / len)) : 0;
+    if (type === 'sine') return (x >= -halfLen && x <= halfLen) ? amp * Math.max(0, Math.sin(x * (Math.PI / halfLen))) : 0;
     if (type === 'exp') return (x >= 0 && x <= len) ? amp * Math.exp(-x * (2 / len)) : 0;
+    if (type === 'gaussian') return amp * Math.exp(-Math.pow(x / (halfLen * 0.6), 2));
     return 0;
-  };
+  }, []);
 
-  const f = (x) => getVal(signalF, x, ampF, lenF);
-  const g = (x) => getVal(signalG, x, ampG, lenG);
+  const f = useCallback((x) => getVal(signalF, x, ampF, lenF), [signalF, ampF, lenF, getVal]);
+  const g = useCallback((x) => getVal(signalG, x, ampG, lenG), [signalG, ampG, lenG, getVal]);
 
-  // Generate points for Signals
+  // Points for Signal F (Static input signal)
   const pointsF = useMemo(() => {
     const pts = [];
     for (let x = -5; x <= 5; x += 0.05) {
       pts.push(new THREE.Vector3(x, f(x), 0));
     }
     return pts;
-  }, [signalF, ampF, lenF]);
+  }, [f]);
 
+  // Points for Signal G (Shifted and flipped kernel g(t - tau))
   const pointsG = useMemo(() => {
     const pts = [];
     for (let x = -5; x <= 5; x += 0.05) {
-      // g(t - tau) -> shifting g by 'offset'
-      pts.push(new THREE.Vector3(x, g(offset - x), 0.5)); // Slightly forward to avoid z-fighting
+      pts.push(new THREE.Vector3(x, g(offset - x), 0.1));
     }
     return pts;
-  }, [offset, signalG, ampG, lenG]);
+  }, [offset, g]);
 
-  // Generate points for Convolution Result
+  // Points and filled geometry for Overlapping Product f(tau) * g(t - tau)
+  const { productPoints, productShapeGeom } = useMemo(() => {
+    const pts = [];
+    const shape = new THREE.Shape();
+    shape.moveTo(-5, 0);
+
+    for (let tau = -5; tau <= 5; tau += 0.05) {
+      const prod = f(tau) * g(offset - tau);
+      pts.push(new THREE.Vector3(tau, prod, 0.2));
+      shape.lineTo(tau, prod);
+    }
+    shape.lineTo(5, 0);
+    shape.lineTo(-5, 0);
+
+    const geom = new THREE.ShapeGeometry(shape);
+    return { productPoints: pts, productShapeGeom: geom };
+  }, [offset, f, g]);
+
+  // Points for Convolution Result (f * g)(t) traced over time t
   const pointsConv = useMemo(() => {
     const pts = [];
-    for (let t = -5; t <= offset; t += 0.1) {
+    const dTau = 0.05;
+    for (let t = -5; t <= offset; t += 0.05) {
       let integral = 0;
-      const dTau = 0.05;
       for (let tau = -5; tau <= 5; tau += dTau) {
         integral += f(tau) * g(t - tau) * dTau;
       }
@@ -48,26 +67,56 @@ const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, len
     }
     if (pts.length === 0) pts.push(new THREE.Vector3(-5, 0, 0));
     return pts;
-  }, [offset, signalF, ampF, lenF, signalG, ampG, lenG]);
+  }, [offset, f, g]);
+
+  // Current convolution integral magnitude at time offset
+  const currentConvVal = useMemo(() => {
+    let integral = 0;
+    const dTau = 0.05;
+    for (let tau = -5; tau <= 5; tau += dTau) {
+      integral += f(tau) * g(offset - tau) * dTau;
+    }
+    return integral;
+  }, [offset, f, g]);
 
   return (
     <group>
-      {/* Background Grid */}
-      <gridHelper args={[20, 20, 0xffffff, 0x444444]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.1]} />
+      {/* Top Track Grid */}
+      <gridHelper args={[20, 20, 0x00f0ff, 0x333333]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.1]} />
       
-      {/* Signal F (Static) */}
+      {/* Signal F (Static - Cyan) */}
       <Line points={pointsF} color="#00f0ff" lineWidth={3} />
-      <Text position={[4, 1.5, 0]} color="#00f0ff" fontSize={0.5}>f(t)</Text>
+      <Text position={[4, 1.6, 0]} color="#00f0ff" fontSize={0.35}>f(τ)</Text>
 
-      {/* Signal G (Moving) */}
+      {/* Signal G (Moving/Shifted - Red) */}
       <Line points={pointsG} color="#ff003c" lineWidth={3} />
-      <Text position={[offset + 2, 1.5, 0.5]} color="#ff003c" fontSize={0.5}>g(t-τ)</Text>
+      <Text position={[Math.min(4.5, offset + 1.2), 1.6, 0.1]} color="#ff003c" fontSize={0.35}>g(t - τ)</Text>
 
-      {/* Resulting Convolution (Lower track) */}
-      <group position={[0, -3, 0]}>
-        <Line points={pointsConv} color="#00ff00" lineWidth={4} />
-        <Text position={[4, 1.5, 0]} color="#00ff00" fontSize={0.5}>(f * g)(t)</Text>
-        <gridHelper args={[20, 20, 0xffffff, 0x222222]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.1]} />
+      {/* Shaded Overlap Area f(tau) * g(t - tau) in Yellow */}
+      <mesh geometry={productShapeGeom} position={[0, 0, 0.15]}>
+        <meshBasicMaterial color="#ffea00" transparent opacity={0.45} side={THREE.DoubleSide} />
+      </mesh>
+      <Line points={productPoints} color="#ffea00" lineWidth={2} />
+
+      {/* Lower Track: Resulting Convolution (f * g)(t) */}
+      <group position={[0, -3.2, 0]}>
+        <gridHelper args={[20, 20, 0x00ff88, 0x222222]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.1]} />
+        <Line points={pointsConv} color="#00ff88" lineWidth={4} />
+        <Text position={[4, 1.6, 0]} color="#00ff88" fontSize={0.35}>(f * g)(t)</Text>
+
+        {/* Current Time Shift t Marker */}
+        <Line 
+          points={[new THREE.Vector3(offset, 0, 0.1), new THREE.Vector3(offset, currentConvVal, 0.1)]} 
+          color="#ffea00" 
+          lineWidth={3} 
+        />
+        <mesh position={[offset, currentConvVal, 0.1]}>
+          <sphereGeometry args={[0.08, 16, 16]} />
+          <meshBasicMaterial color="#ffea00" />
+        </mesh>
+        <Text position={[offset, currentConvVal + 0.35, 0.1]} color="#ffea00" fontSize={0.3}>
+          t = {offset.toFixed(2)}
+        </Text>
       </group>
     </group>
   );
@@ -91,7 +140,7 @@ const Convolution = () => {
         const delta = time - lastTime;
         lastTime = time;
         setOffset((prev) => {
-          let next = prev + 0.001 * delta * 2;
+          let next = prev + 0.001 * delta * 1.5;
           if (next >= 5) next = -5;
           return next;
         });
@@ -105,7 +154,7 @@ const Convolution = () => {
   return (
     <>
       <div className="canvas-container">
-        <Canvas camera={{ position: [0, 0, 10], fov: 50 }}>
+        <Canvas camera={{ position: [0, 0, 9], fov: 50 }}>
           <color attach="background" args={['#050505']} />
           <ambientLight intensity={1} />
           <ConvolutionVisualizer 
@@ -113,66 +162,82 @@ const Convolution = () => {
             signalF={signalF} ampF={ampF} lenF={lenF} 
             signalG={signalG} ampG={ampG} lenG={lenG} 
           />
-          <OrbitControls />
+          <OrbitControls target={[0, -1, 0]} />
         </Canvas>
       </div>
 
-      <div className="ui-overlay ui-content">
-        <div style={{ padding: '2rem' }}>
-          <h1 className="hero-title" style={{ fontSize: '2.5rem', textAlign: 'left', marginBottom: '0.5rem' }}>Convolution</h1>
-          <p className="hero-subtitle" style={{ textAlign: 'left', margin: 0 }}>Discover how systems react to signals by sliding one function over another.</p>
+      <div className="ui-overlay">
+        <div className="header-panel">
+          <h1 className="hero-title" style={{ fontSize: '2.2rem', margin: 0 }}>Convolution</h1>
+          <p className="hero-subtitle" style={{ fontSize: '1rem', margin: '0.25rem 0 0.75rem 0' }}>
+            Slide kernel $g(t - \tau)$ over signal $f(\tau)$. Yellow region shows product overlap integrated over time.
+          </p>
         </div>
-        
-        <div className="controls-panel glass-panel" style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-          <div className="control-group">
+
+        <div className="controls-panel glass-panel ui-content">
+          <div className="control-group" style={{ width: '100%' }}>
             <span className="control-label">Signal f(t)</span>
-            <select style={{background: 'transparent', color: '#fff', border: '1px solid #444', padding: '5px'}} value={signalF} onChange={(e) => setSignalF(e.target.value)}>
-              <option value="square">Square</option>
-              <option value="triangle">Triangle</option>
-              <option value="sine">Sine</option>
-              <option value="exp">Exponential</option>
+            <select value={signalF} onChange={(e) => setSignalF(e.target.value)} style={{ width: '100%' }}>
+              <option value="square">Square Wave</option>
+              <option value="triangle">Triangle Wave</option>
+              <option value="sine">Half-Sine Wave</option>
+              <option value="exp">Exponential Decay</option>
+              <option value="gaussian">Gaussian Pulse</option>
             </select>
           </div>
-          <div className="control-group">
+
+          <div className="control-group" style={{ width: '100%' }}>
             <span className="control-label">f(t) Amplitude: {ampF.toFixed(1)}</span>
-            <input type="range" min="0.1" max="5" step="0.1" value={ampF} onChange={(e) => setAmpF(parseFloat(e.target.value))} />
-          </div>
-          <div className="control-group">
-            <span className="control-label">f(t) Length: {lenF.toFixed(1)}</span>
-            <input type="range" min="0.5" max="10" step="0.5" value={lenF} onChange={(e) => setLenF(parseFloat(e.target.value))} />
+            <input type="range" min="0.2" max="3" step="0.1" value={ampF} onChange={(e) => setAmpF(parseFloat(e.target.value))} />
           </div>
 
-          <div className="control-group">
-            <span className="control-label">Signal g(t)</span>
-            <select style={{background: 'transparent', color: '#fff', border: '1px solid #444', padding: '5px'}} value={signalG} onChange={(e) => setSignalG(e.target.value)}>
-              <option value="square">Square</option>
-              <option value="triangle">Triangle</option>
-              <option value="sine">Sine</option>
-              <option value="exp">Exponential</option>
+          <div className="control-group" style={{ width: '100%' }}>
+            <span className="control-label">f(t) Length: {lenF.toFixed(1)}</span>
+            <input type="range" min="0.5" max="5" step="0.5" value={lenF} onChange={(e) => setLenF(parseFloat(e.target.value))} />
+          </div>
+
+          <div className="control-group" style={{ width: '100%' }}>
+            <span className="control-label">Kernel g(t)</span>
+            <select value={signalG} onChange={(e) => setSignalG(e.target.value)} style={{ width: '100%' }}>
+              <option value="square">Square Wave</option>
+              <option value="triangle">Triangle Wave</option>
+              <option value="sine">Half-Sine Wave</option>
+              <option value="exp">Exponential Decay</option>
+              <option value="gaussian">Gaussian Pulse</option>
             </select>
           </div>
-          <div className="control-group">
+
+          <div className="control-group" style={{ width: '100%' }}>
             <span className="control-label">g(t) Amplitude: {ampG.toFixed(1)}</span>
-            <input type="range" min="0.1" max="5" step="0.1" value={ampG} onChange={(e) => setAmpG(parseFloat(e.target.value))} />
-          </div>
-          <div className="control-group">
-            <span className="control-label">g(t) Length: {lenG.toFixed(1)}</span>
-            <input type="range" min="0.5" max="10" step="0.5" value={lenG} onChange={(e) => setLenG(parseFloat(e.target.value))} />
+            <input type="range" min="0.2" max="3" step="0.1" value={ampG} onChange={(e) => setAmpG(parseFloat(e.target.value))} />
           </div>
 
-          <div className="control-group">
-            <span className="control-label">Time Shift (t: {offset.toFixed(2)})</span>
+          <div className="control-group" style={{ width: '100%' }}>
+            <span className="control-label">g(t) Length: {lenG.toFixed(1)}</span>
+            <input type="range" min="0.5" max="5" step="0.5" value={lenG} onChange={(e) => setLenG(parseFloat(e.target.value))} />
+          </div>
+
+          <div className="control-group" style={{ width: '100%' }}>
+            <span className="control-label">Time Shift (t = {offset.toFixed(2)})</span>
             <input 
               type="range" 
-              min="-5" max="5" step="0.05" 
+              min="-5" max="5" step="0.02" 
               value={offset} 
               onChange={(e) => setOffset(parseFloat(e.target.value))} 
             />
           </div>
-          <button className="btn" onClick={() => setIsPlaying(!isPlaying)}>
-            {isPlaying ? 'Pause' : 'Play'}
-          </button>
-          <button className="btn" onClick={() => setOffset(0)}>Reset Center</button>
+
+          <div className="control-row">
+            <button className="btn" onClick={() => setIsPlaying(!isPlaying)}>
+              {isPlaying ? 'Pause' : 'Play Slide'}
+            </button>
+            <button className="btn" onClick={() => setOffset(0)}>
+              Center t=0
+            </button>
+            <button className="btn" onClick={() => setOffset(-5)}>
+              Reset t=-5
+            </button>
+          </div>
         </div>
       </div>
     </>

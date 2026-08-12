@@ -169,9 +169,10 @@ a {
   width: 100%;
   height: 100%;
   z-index: 10;
-  pointer-events: none; /* Let clicks pass through to 3D by default */
+  pointer-events: none; /* Let clicks pass through to 3D Canvas by default */
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
 }
 
 .ui-content {
@@ -349,6 +350,91 @@ input[type=range]::-webkit-slider-runnable-track {
     min-height: calc(100vh - 120px);
   }
 }
+
+/* Stability & Status Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.badge-stable {
+  background: rgba(0, 255, 136, 0.15);
+  color: #00ff88;
+  border: 1px solid rgba(0, 255, 136, 0.4);
+}
+
+.badge-unstable {
+  background: rgba(255, 0, 60, 0.15);
+  color: #ff003c;
+  border: 1px solid rgba(255, 0, 60, 0.4);
+}
+
+.badge-marginal {
+  background: rgba(255, 191, 0, 0.15);
+  color: #ffbf00;
+  border: 1px solid rgba(255, 191, 0, 0.4);
+}
+
+/* Custom Select & Option Styling */
+select.control-input, select {
+  background: rgba(15, 15, 20, 0.8) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--glass-border) !important;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+select option {
+  background-color: #121216;
+  color: #ffffff;
+}
+
+select.control-input:focus, select:focus {
+  border-color: var(--accent-cyan) !important;
+}
+
+/* Control Row Helpers */
+.control-row {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.control-row .btn {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Tab header panel */
+.header-panel {
+  padding: 1.5rem 2rem;
+  pointer-events: none;
+}
+
+.header-panel * {
+  pointer-events: auto;
+}
+
+.sub-info {
+  font-size: 0.85rem;
+  color: var(--accent-cyan);
+  margin-top: 0.25rem;
+}
+
 
 @media screen and (max-width: 480px) {
   .controls-panel {
