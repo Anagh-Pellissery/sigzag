@@ -1,0 +1,52 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import LessonPlayer from './LessonPlayer.jsx';
+import EmbeddedPlayground from './EmbeddedPlayground.jsx';
+import StudioControls from './StudioControls.jsx';
+import UnderstandDrawer from './UnderstandDrawer.jsx';
+import { topics } from './topicCatalog.js';
+
+export default function LearningStudio({ topic, simulation }) {
+  const [mode, setMode] = useState('learn');
+  const [understandOpen, setUnderstandOpen] = useState(false);
+  const headingRef = useRef(null);
+  const understandTriggerRef = useRef(null);
+  const Simulation = simulation;
+  const subjectTopics = topics.filter((item) => item.subject === topic.subject);
+  const index = subjectTopics.findIndex((item) => item.id === topic.id);
+  const previous = index > 0 ? subjectTopics[index - 1] : null;
+  const next = index < subjectTopics.length - 1 ? subjectTopics[index + 1] : null;
+
+  useEffect(() => { headingRef.current?.focus(); }, [mode]);
+  const closeUnderstand = useCallback(() => setUnderstandOpen(false), []);
+
+  return (
+    <div className={`learning-studio studio-${topic.subject}`}>
+      <header className="studio-header page-shell">
+        <Link className="lab-back" to={topic.subject === 'communication' ? '/communication' : '/#signals'}>← <span>{topic.subject === 'communication' ? 'Communication path' : 'Signals & Systems'}</span></Link>
+        <div className="studio-title-row">
+          <div><span className="section-kicker">Unified Learning Studio</span><h1>{topic.title}</h1><p>{topic.summary}</p></div>
+          <span className="studio-progress">{String(index + 1).padStart(2, '0')} / {String(subjectTopics.length).padStart(2, '0')}</span>
+        </div>
+        <nav className="chapter-tabs" aria-label={`${topic.subject} topics`}>
+          {subjectTopics.map((item, topicIndex) => <Link key={item.id} to={item.route} className={item.id === topic.id ? 'is-active' : ''} aria-current={item.id === topic.id ? 'page' : undefined}><span>{String(topicIndex + 1).padStart(2, '0')}</span>{item.shortTitle}</Link>)}
+        </nav>
+      </header>
+
+      <main className="studio-main page-shell">
+        <StudioControls mode={mode} onModeChange={setMode} onOpenUnderstand={() => setUnderstandOpen(true)} understandButtonRef={understandTriggerRef} />
+        <section className="studio-stage glass-panel">
+          <h2 className="sr-only" tabIndex="-1" ref={headingRef}>{mode === 'learn' ? 'Learn' : mode === 'simulate' ? 'Simulate' : 'Your Turn'}: {topic.title}</h2>
+          {mode === 'learn' && <LessonPlayer key={`${topic.id}-lesson`} lesson={topic.lesson} />}
+          {mode === 'simulate' && <Simulation />}
+          {mode === 'playground' && <EmbeddedPlayground topic={topic} />}
+        </section>
+        <nav className="studio-sequence" aria-label="Previous and next topic">
+          {previous ? <Link to={previous.route}>← <span><small>Previous</small>{previous.title}</span></Link> : <span />}
+          {next ? <Link to={next.route}><span><small>Next</small>{next.title}</span> →</Link> : <Link to="/playground"><span><small>Continue</small>Open Playground</span> →</Link>}
+        </nav>
+      </main>
+      <UnderstandDrawer topic={topic} open={understandOpen} onClose={closeUnderstand} triggerRef={understandTriggerRef} />
+    </div>
+  );
+}
