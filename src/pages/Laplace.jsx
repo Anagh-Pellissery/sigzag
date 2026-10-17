@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
 const MouseRotationGroup = ({ children }) => {
   const groupRef = useRef();
@@ -168,7 +169,7 @@ const LaplaceVisualizer = ({ poles, zeros, showSurface }) => {
   );
 };
 
-const Laplace = () => {
+export const LaplaceSimulation = () => {
   const [poles, setPoles] = useState([[-1.5, 1.5], [-1.5, -1.5]]);
   const [zeros, setZeros] = useState([[0, 0]]);
   const [showSurface, setShowSurface] = useState(true);
@@ -270,5 +271,7 @@ const Laplace = () => {
     </>
   );
 };
+
+const Laplace = () => <SignalsStudioPage topicId="laplace" Simulation={LaplaceSimulation} />;
 
 export default Laplace;

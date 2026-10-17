@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Line, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
 const MouseRotationGroup = ({ children }) => {
   const groupRef = useRef();
@@ -115,7 +116,7 @@ const FourierSeriesVisualizer = ({ harmonics, signalType, amplitude, frequency, 
   );
 };
 
-const FourierSeries = () => {
+export const FourierSeriesSimulation = () => {
   const [harmonics, setHarmonics] = useState(1);
   const [signalType, setSignalType] = useState('square');
   const [amplitude, setAmplitude] = useState(1);
@@ -232,5 +233,7 @@ const FourierSeries = () => {
     </>
   );
 };
+
+const FourierSeries = () => <SignalsStudioPage topicId="fourier-series" Simulation={FourierSeriesSimulation} />;
 
 export default FourierSeries;

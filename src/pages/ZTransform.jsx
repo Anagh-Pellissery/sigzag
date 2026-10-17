@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text, Ring } from '@react-three/drei';
 import * as THREE from 'three';
+import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
 const MouseRotationGroup = ({ children }) => {
   const groupRef = useRef();
@@ -163,7 +164,7 @@ const ZTransformVisualizer = ({ poles, zeros, showSurface }) => {
   );
 };
 
-const ZTransform = () => {
+export const ZTransformSimulation = () => {
   const [poles, setPoles] = useState([[0.6, 0.6], [0.6, -0.6]]);
   const [zeros, setZeros] = useState([[0, 0]]);
   const [showSurface, setShowSurface] = useState(true);
@@ -268,5 +269,7 @@ const ZTransform = () => {
     </>
   );
 };
+
+const ZTransform = () => <SignalsStudioPage topicId="ztransform" Simulation={ZTransformSimulation} />;
 
 export default ZTransform;

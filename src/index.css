@@ -1728,3 +1728,20 @@ select.control-input:focus, select:focus {
   .understand-backdrop { align-items: flex-end; padding: 0; }
   .understand-drawer { width: 100%; height: min(78vh, 650px); border-radius: 20px 20px 0 0; }
 }
+
+.legacy-simulation {
+  min-height: 600px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 13px;
+  background: #050505;
+}
+.legacy-simulation .header-panel { display: none; }
+.legacy-simulation .controls-panel { top: 1rem; right: 1rem; max-height: 560px; }
+.legacy-simulation .canvas-container { border-radius: inherit; overflow: hidden; }
+
+@media screen and (max-width: 768px) {
+  .legacy-simulation { min-height: 760px; }
+  .legacy-simulation .controls-panel { top: auto; right: 0; bottom: 0; left: 0; max-height: 46%; }
+}

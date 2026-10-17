@@ -2,6 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Line, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
 const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, lenG }) => {
   // Evaluates signal values
@@ -122,7 +123,7 @@ const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, len
   );
 };
 
-const Convolution = () => {
+export const ConvolutionSimulation = () => {
   const [offset, setOffset] = useState(-5);
   const [signalF, setSignalF] = useState('square');
   const [ampF, setAmpF] = useState(1);
@@ -243,5 +244,7 @@ const Convolution = () => {
     </>
   );
 };
+
+const Convolution = () => <SignalsStudioPage topicId="convolution" Simulation={ConvolutionSimulation} />;
 
 export default Convolution;
