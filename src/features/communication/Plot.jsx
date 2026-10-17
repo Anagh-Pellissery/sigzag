@@ -15,6 +15,10 @@ const Plot = ({
   const width = 800;
   const plotHeight = height;
   const zeroY = plotHeight - ((0 - range.y[0]) / (range.y[1] - range.y[0])) * plotHeight;
+  const mapPoint = ([x, y]) => [
+    ((x - range.x[0]) / (range.x[1] - range.x[0])) * width,
+    plotHeight - ((y - range.y[0]) / (range.y[1] - range.y[0])) * plotHeight,
+  ];
 
   return (
     <div className="signal-plot">
@@ -38,7 +42,14 @@ const Plot = ({
         </defs>
         <rect width={width} height={plotHeight} fill={`url(#grid-${titleId.replaceAll(':', '')})`} />
         <line x1="0" x2={width} y1={zeroY} y2={zeroY} stroke="rgba(255,255,255,.18)" strokeWidth="1" />
-        {series.map((item, index) => (
+        {series.map((item, index) => item.markers ? (
+          <g key={item.label ?? index} stroke={item.color} fill={item.color} opacity={item.opacity ?? 1} filter={`url(#glow-${titleId.replaceAll(':', '')}-${index})`}>
+            {item.points.filter(([, y]) => Number.isFinite(y)).map((point, pointIndex) => {
+              const [x, y] = mapPoint(point);
+              return <g key={pointIndex}><line x1={x} x2={x} y1={zeroY} y2={y} strokeWidth="1.25" vectorEffect="non-scaling-stroke" /><circle cx={x} cy={y} r="3.2" vectorEffect="non-scaling-stroke" /></g>;
+            })}
+          </g>
+        ) : (
           <path
             key={item.label ?? index}
             d={toSvgPath(item.points, width, plotHeight, range)}

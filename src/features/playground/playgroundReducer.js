@@ -3,6 +3,16 @@ import { astToBlocks, blocksToAst, presetToAst } from './signalModels.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+function normalizeOperation(operation) {
+  const normalized = clone(operation);
+  if (normalized.params?.formula) {
+    try { normalized.params.ast = parseSignalExpression(normalized.params.formula); } catch { /* retain legacy starter text */ }
+    normalized.draftFormula = normalized.params.formula;
+  }
+  if (Array.isArray(normalized.params?.kernel)) normalized.draftKernel = normalized.params.kernel.join(', ');
+  return normalized;
+}
+
 function astToFormula(ast, parentPrecedence = 0) {
   if (ast.type === 'number') return Number(ast.value.toFixed?.(6) ?? ast.value).toString();
   if (ast.type === 'symbol') return ast.name;
@@ -33,7 +43,7 @@ function synchronizedState(ast, formula, preset = null) {
 export function createPlaygroundState(starter = {}) {
   const normalizedStarter = {
     preset: clone(starter.preset ?? { type: 'sine', amplitude: 1, frequency: 1, phase: 0 }),
-    operations: clone(starter.operations ?? []),
+    operations: (starter.operations ?? []).map(normalizeOperation),
     domain: clone(starter.domain ?? [-1, 1]),
     resolution: starter.resolution ?? 512,
   };
@@ -55,7 +65,7 @@ export function playgroundReducer(state, action) {
     case 'selectPreset': {
       const preset = clone(action.preset);
       const ast = presetToAst(preset);
-      return { ...state, ...synchronizedState(ast, astToFormula(ast), preset), editorMode: 'preset' };
+      return { ...state, ...synchronizedState(ast, astToFormula(ast), preset), editorMode: action.mode ?? 'preset' };
     }
     case 'setFormula': {
       try {
@@ -88,8 +98,24 @@ export function playgroundReducer(state, action) {
         editorMode: 'blocks',
       };
     }
+    case 'wrapBlocks': {
+      if (!state.blocks) return state;
+      const signal = clone(state.blocks);
+      const wrappers = {
+        add: { type: 'add', left: signal, right: { type: 'constant', value: 0.5 } },
+        multiply: { type: 'multiply', left: signal, right: { type: 'constant', value: 0.5 } },
+        scale: { type: 'scale', factor: 1.5, signal },
+        timeShift: { type: 'timeShift', amount: 0.25, signal },
+        timeScale: { type: 'timeScale', factor: 1.5, signal },
+        gate: { type: 'gate', width: 1, signal },
+      };
+      const blocks = wrappers[action.wrapper];
+      if (!blocks) return state;
+      const ast = blocksToAst(blocks);
+      return { ...state, ...synchronizedState(ast, astToFormula(ast)), blocks, blocksAvailable: true, blockReason: '', editorMode: 'blocks' };
+    }
     case 'addOperation': {
-      const operation = clone(action.operation);
+      const operation = normalizeOperation(action.operation);
       operation.id ??= `operation-${state.nextOperationId}`;
       operation.enabled ??= true;
       operation.params ??= {};
@@ -112,6 +138,29 @@ export function playgroundReducer(state, action) {
     case 'updateOperation': return {
       ...state,
       operations: state.operations.map((operation) => operation.id === action.id ? { ...operation, params: { ...operation.params, ...action.params } } : operation),
+    };
+    case 'updateOperationFormula': return {
+      ...state,
+      operations: state.operations.map((operation) => {
+        if (operation.id !== action.id) return operation;
+        try {
+          const ast = parseSignalExpression(action.value);
+          return { ...operation, params: { ...operation.params, formula: action.value, ast }, draftFormula: action.value, error: null };
+        } catch (error) {
+          return { ...operation, draftFormula: action.value, error: error.message };
+        }
+      }),
+    };
+    case 'updateOperationKernel': return {
+      ...state,
+      operations: state.operations.map((operation) => {
+        if (operation.id !== action.id) return operation;
+        const entries = action.value.split(',').map((entry) => Number(entry.trim()));
+        const valid = entries.length > 0 && entries.every(Number.isFinite);
+        return valid
+          ? { ...operation, params: { ...operation.params, kernel: entries }, draftKernel: action.value, error: null }
+          : { ...operation, draftKernel: action.value, error: 'Enter kernel coefficients as comma-separated numbers.' };
+      }),
     };
     case 'removeOperation': return { ...state, operations: state.operations.filter((operation) => operation.id !== action.id) };
     case 'setDomain': return { ...state, domain: action.domain };

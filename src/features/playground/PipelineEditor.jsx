@@ -4,8 +4,8 @@ const operationCatalog = [
   ['amplitude', 'Amplitude', { factor: 1.5 }],
   ['timeShift', 'Time shift', { amount: 0.25 }],
   ['timeScale', 'Time scale', { factor: 1.5 }],
-  ['add', 'Add signal', { value: 0.5 }],
-  ['multiply', 'Multiply', { value: 0.5 }],
+  ['add', 'Add signal', { formula: '0.5' }],
+  ['multiply', 'Multiply signal', { formula: 'cos(2 * pi * t)' }],
   ['noise', 'Noise', { amplitude: 0.15, seed: 7 }],
   ['sampling', 'Sampling', { every: 4 }],
   ['quantization', 'Quantization', { levels: 8 }],
@@ -17,8 +17,10 @@ const operationCatalog = [
 const labels = Object.fromEntries(operationCatalog.map(([type, label]) => [type, label]));
 
 function ParameterEditor({ operation, dispatch }) {
+  if (operation.type === 'add' || operation.type === 'multiply') return <label className="pipeline-param">Signal formula<input type="text" value={operation.draftFormula ?? operation.params.formula ?? ''} onChange={(event) => dispatch({ type: 'updateOperationFormula', id: operation.id, value: event.target.value })} /><small>The previous valid signal stays active while you correct an error.</small>{operation.error && <span className="pipeline-error" role="status">{operation.error}</span>}</label>;
+  if (operation.type === 'convolution') return <label className="pipeline-param">Kernel coefficients<input type="text" value={operation.draftKernel ?? operation.params.kernel.join(', ')} onChange={(event) => dispatch({ type: 'updateOperationKernel', id: operation.id, value: event.target.value })} /><small>Comma-separated, applied from the current sample backward.</small>{operation.error && <span className="pipeline-error" role="status">{operation.error}</span>}</label>;
   const entries = Object.entries(operation.params).filter(([, value]) => typeof value === 'number');
-  if (!entries.length) return <small>Preset kernel: gentle smoothing</small>;
+  if (!entries.length) return null;
   return entries.map(([name, value]) => (
     <label className="pipeline-param" key={name}>
       <span>{name.replace(/([A-Z])/g, ' $1')} <output>{value}</output></span>

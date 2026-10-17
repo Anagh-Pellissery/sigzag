@@ -13,9 +13,9 @@ function useReducedMotion() {
   return reduced;
 }
 
-export default function LessonPlayer({ lesson }) {
+export default function LessonPlayer({ lesson, initialState, onStateChange, onRequestSimulation }) {
   const reducedMotion = useReducedMotion();
-  const [state, dispatch] = useReducer(lessonReducer, lesson.scenes, (scenes) => createLessonState(scenes, reducedMotion));
+  const [state, dispatch] = useReducer(lessonReducer, lesson.scenes, (scenes) => initialState?.scenes === scenes ? initialState : createLessonState(scenes, reducedMotion));
   const active = state.scenes[state.sceneIndex];
   const checkpointComplete = !active.checkpoint || state.completedCheckpoints.includes(active.id);
 
@@ -24,6 +24,7 @@ export default function LessonPlayer({ lesson }) {
     const timer = window.setInterval(() => dispatch({ type: 'tick', elapsed: 100 }), 100);
     return () => window.clearInterval(timer);
   }, [state.playing]);
+  useEffect(() => { onStateChange?.(state); }, [state, onStateChange]);
 
   const progress = state.complete ? 100 : ((state.sceneIndex + state.elapsed / active.duration) / state.scenes.length) * 100;
   return (
@@ -41,7 +42,7 @@ export default function LessonPlayer({ lesson }) {
       {active.checkpoint && !checkpointComplete && (
         <div className="lesson-checkpoint">
           <div><span>Your checkpoint</span><strong>{active.checkpoint.prompt}</strong></div>
-          <button type="button" onClick={() => dispatch({ type: 'completeCheckpoint' })}>I tried it ✓</button>
+          <div className="checkpoint-actions"><button type="button" onClick={onRequestSimulation}>Open simulation →</button><button type="button" onClick={() => dispatch({ type: 'completeCheckpoint' })}>I tried it ✓</button></div>
         </div>
       )}
       <div className="lesson-controls" aria-label="Lesson playback controls">

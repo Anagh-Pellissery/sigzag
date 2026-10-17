@@ -4,9 +4,18 @@ import { parseSignalExpression } from './parser.js';
 const finite = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const activeValue = (params, x) => {
   if (params.ast) return evaluateSignalAst(params.ast, x);
-  if (params.formula) return evaluateSignalAst(parseSignalExpression(params.formula), x);
   return finite(params.value, 0);
 };
+
+function preparedParams(params, warnings, operation) {
+  if (!params.formula || params.ast) return params;
+  try {
+    return { ...params, ast: parseSignalExpression(params.formula) };
+  } catch {
+    warnings.push(`Operation “${operation.id ?? operation.type}” has an invalid formula and was skipped.`);
+    return null;
+  }
+}
 
 function seededNoise(seed, index) {
   let value = (Math.trunc(seed) ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0;
@@ -22,7 +31,8 @@ export function applyTransformPipeline(sourcePoints, operations = [], context = 
 
   for (const operation of operations) {
     if (!operation?.enabled) continue;
-    const params = operation.params ?? {};
+    const params = preparedParams(operation.params ?? {}, warnings, operation);
+    if (!params) continue;
     switch (operation.type) {
       case 'amplitude': {
         const factor = finite(params.factor, 1);
@@ -36,6 +46,10 @@ export function applyTransformPipeline(sourcePoints, operations = [], context = 
       }
       case 'timeScale': {
         const factor = finite(params.factor, 1);
+        if (factor === 0) {
+          warnings.push(`Operation “${operation.id ?? operation.type}” used a zero time scale and was skipped.`);
+          break;
+        }
         points = points.map(([x, y]) => [x * factor, y]);
         break;
       }
@@ -71,7 +85,15 @@ export function applyTransformPipeline(sourcePoints, operations = [], context = 
       case 'fm': {
         const carrierFrequency = Math.max(0, finite(params.carrierFrequency, 8));
         const deviation = finite(params.deviation, 2);
-        points = points.map(([x, y]) => [x, y === null ? null : Math.cos(2 * Math.PI * carrierFrequency * x + deviation * y)]);
+        let phase = 2 * Math.PI * carrierFrequency * (points[0]?.[0] ?? 0);
+        points = points.map(([x, y], pointIndex, source) => {
+          if (pointIndex > 0) {
+            const [previousX, previousY] = source[pointIndex - 1];
+            const message = y === null || previousY === null ? 0 : (previousY + y) / 2;
+            phase += 2 * Math.PI * (carrierFrequency + deviation * message) * (x - previousX);
+          }
+          return [x, y === null ? null : Math.cos(phase)];
+        });
         break;
       }
       case 'convolution': {

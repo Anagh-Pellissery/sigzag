@@ -30,12 +30,32 @@ export function runSignalEngine({ ast, domain = [-1, 1], resolution = 512, opera
     if (point[1] === null) undefinedCount += 1;
     return point;
   });
+  let betweenSampleDiscontinuities = 0;
+  for (let index = 1; index < inputPoints.length; index += 1) {
+    const left = inputPoints[index - 1];
+    const right = inputPoints[index];
+    if (left[1] === null || right[1] === null) continue;
+    const midpoint = (left[0] + right[0]) / 2;
+    if (safePoint(midpoint, evaluateSignalAst(ast, midpoint))[1] === null) {
+      right[1] = null;
+      undefinedCount += 1;
+      betweenSampleDiscontinuities += 1;
+    }
+  }
   if (undefinedCount) warnings.push(`${undefinedCount} undefined or extreme sample${undefinedCount === 1 ? '' : 's'} became plot gaps.`);
+  if (betweenSampleDiscontinuities) warnings.push(`${betweenSampleDiscontinuities} discontinuity${betweenSampleDiscontinuities === 1 ? '' : 'ies'} detected between samples.`);
 
   const transformed = applyTransformPipeline(inputPoints, operations);
-  const outputPoints = transformed.points.map(([x, value]) => safePoint(x, value));
+  let transformedInvalidCount = 0;
+  const outputPoints = transformed.points.map(([x, value]) => {
+    const point = safePoint(x, value);
+    if (value !== null && point[1] === null) transformedInvalidCount += 1;
+    return point;
+  });
   warnings.push(...transformed.warnings);
-  const sampleRate = (count - 1) / (end - start);
+  if (transformedInvalidCount) warnings.push(`${transformedInvalidCount} transformed sample${transformedInvalidCount === 1 ? '' : 's'} became plot gaps.`);
+  const outputSpan = Math.abs((outputPoints.at(-1)?.[0] ?? 0) - (outputPoints[0]?.[0] ?? 0));
+  const sampleRate = outputSpan > 1e-12 ? (count - 1) / outputSpan : 0;
   const inputMetrics = metricsFor(inputPoints);
   const outputMetrics = metricsFor(outputPoints);
   const activeCount = operations.filter((operation) => operation.enabled).length;
@@ -43,7 +63,8 @@ export function runSignalEngine({ ast, domain = [-1, 1], resolution = 512, opera
   return {
     inputPoints,
     outputPoints,
-    spectrum: estimateSpectrum(outputPoints, sampleRate),
+    spectrum: sampleRate ? estimateSpectrum(outputPoints, sampleRate) : [],
+    outputStyle: operations.some((operation) => operation.enabled && operation.type === 'sampling') ? 'samples' : 'line',
     metrics: { input: inputMetrics, output: outputMetrics },
     warnings,
     observation: activeCount

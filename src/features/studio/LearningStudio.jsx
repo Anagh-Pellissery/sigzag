@@ -9,6 +9,7 @@ import { topics } from './topicCatalog.js';
 export default function LearningStudio({ topic, simulation }) {
   const [mode, setMode] = useState('learn');
   const [understandOpen, setUnderstandOpen] = useState(false);
+  const [lessonProgress, setLessonProgress] = useState(null);
   const headingRef = useRef(null);
   const understandTriggerRef = useRef(null);
   const Simulation = simulation;
@@ -37,7 +38,7 @@ export default function LearningStudio({ topic, simulation }) {
         <StudioControls mode={mode} onModeChange={setMode} onOpenUnderstand={() => setUnderstandOpen(true)} understandButtonRef={understandTriggerRef} />
         <section className="studio-stage glass-panel">
           <h2 className="sr-only" tabIndex="-1" ref={headingRef}>{mode === 'learn' ? 'Learn' : mode === 'simulate' ? 'Simulate' : 'Your Turn'}: {topic.title}</h2>
-          {mode === 'learn' && <LessonPlayer key={`${topic.id}-lesson`} lesson={topic.lesson} />}
+          {mode === 'learn' && <LessonPlayer key={`${topic.id}-lesson`} lesson={topic.lesson} initialState={lessonProgress} onStateChange={setLessonProgress} onRequestSimulation={() => setMode('simulate')} />}
           {mode === 'simulate' && <Simulation />}
           {mode === 'playground' && <EmbeddedPlayground topic={topic} />}
         </section>

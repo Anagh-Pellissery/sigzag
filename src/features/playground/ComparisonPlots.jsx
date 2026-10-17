@@ -11,6 +11,9 @@ export default function ComparisonPlots({ result, domain }) {
   const spectrumPoints = result.spectrum.map(({ frequency, magnitude }) => [frequency, magnitude]);
   const maxFrequency = spectrumPoints.at(-1)?.[0] ?? 1;
   const maxMagnitude = Math.max(1, ...spectrumPoints.map(([, value]) => value));
+  const outputDomain = result.outputPoints.length
+    ? [Math.min(...result.outputPoints.map(([x]) => x)), Math.max(...result.outputPoints.map(([x]) => x))]
+    : domain;
   return (
     <section className="comparison-workspace" aria-labelledby="comparison-title">
       <div className="workspace-card-heading">
@@ -19,7 +22,7 @@ export default function ComparisonPlots({ result, domain }) {
       </div>
       <div className="comparison-grid">
         <Plot title="Input · time domain" description="The original signal before transformations." series={[{ label: 'input', color: '#00f0ff', points: result.inputPoints }]} range={{ x: domain, y: yRange(result.inputPoints) }} height={190} />
-        <Plot title="Output · time domain" description={result.observation} series={[{ label: 'output', color: '#ff4f78', points: result.outputPoints }]} range={{ x: domain, y: yRange(result.outputPoints) }} height={190} />
+        <Plot title="Output · time domain" description={result.observation} series={[{ label: 'output', color: '#ff4f78', points: result.outputPoints, markers: result.outputStyle === 'samples' }]} range={{ x: outputDomain, y: yRange(result.outputPoints) }} height={190} />
         <div className="spectrum-wide">
           <Plot title="Output · frequency spectrum" description="Magnitude of the output at each estimated frequency." xLabel="frequency →" yLabel="magnitude" series={[{ label: 'magnitude', color: '#9b7bff', points: spectrumPoints }]} range={{ x: [0, maxFrequency], y: [0, maxMagnitude * 1.15] }} height={180} />
         </div>

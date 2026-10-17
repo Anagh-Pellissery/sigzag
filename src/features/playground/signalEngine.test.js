@@ -77,6 +77,14 @@ test('sampling, AM, FM, and convolution produce finite, recognizable output', ()
   assert.deepEqual(convolved.map(([, y]) => y), [0.5, 1.5, 2.5]);
 });
 
+test('FM integrates a constant message into the requested frequency deviation', () => {
+  const points = Array.from({ length: 9 }, (_, index) => [index / 8, 1]);
+  const result = applyTransformPipeline(points, [{ id: 'fm', type: 'fm', enabled: true, params: { carrierFrequency: 0, deviation: 2 } }]).points;
+  almostEqual(result[0][1], 1);
+  almostEqual(result[1][1], 0);
+  almostEqual(result[2][1], -1);
+});
+
 test('pipeline order is deterministic and non-commutative', () => {
   const points = [[0, 1]];
   const scale = { id: 'scale', type: 'amplitude', enabled: true, params: { factor: 2 } };
@@ -101,6 +109,36 @@ test('engine clamps resolution to 4096 points', () => {
   const result = runSignalEngine({ ast: parseSignalExpression('t'), domain: [-1, 1], resolution: 100_000, operations: [] });
   assert.equal(result.inputPoints.length, 4096);
   assert.ok(result.warnings.some((warning) => /4096/.test(warning)));
+});
+
+test('default even resolution detects a singularity between samples', () => {
+  const result = runSignalEngine({ ast: parseSignalExpression('1 / t'), domain: [-1, 1], resolution: 512, operations: [] });
+  assert.ok(result.inputPoints.some(([, y]) => y === null));
+  assert.ok(result.warnings.some((warning) => /between samples/i.test(warning)));
+});
+
+test('sampling requests discrete marker rendering', () => {
+  const result = runSignalEngine({
+    ast: parseSignalExpression('sin(2 * pi * t)'), domain: [0, 1], resolution: 64,
+    operations: [{ id: 'sample', type: 'sampling', enabled: true, params: { every: 4 } }],
+  });
+  assert.equal(result.outputStyle, 'samples');
+  assert.ok(result.outputPoints.filter(([, y]) => y !== null).length > 2);
+});
+
+test('time scaling updates the spectrum frequency and rejects a zero scale', () => {
+  const stretched = runSignalEngine({
+    ast: parseSignalExpression('sin(2 * pi * 3 * t)'), domain: [0, 2], resolution: 256,
+    operations: [{ id: 'stretch', type: 'timeScale', enabled: true, params: { factor: 2 } }],
+  });
+  const peak = stretched.spectrum.slice(1).reduce((best, bin) => bin.magnitude > best.magnitude ? bin : best);
+  assert.ok(Math.abs(peak.frequency - 1.5) < 0.1, peak.frequency);
+
+  const collapsed = runSignalEngine({
+    ast: parseSignalExpression('t'), domain: [-1, 1], resolution: 64,
+    operations: [{ id: 'collapse', type: 'timeScale', enabled: true, params: { factor: 0 } }],
+  });
+  assert.ok(collapsed.warnings.some((warning) => /zero time scale/i.test(warning)));
 });
 
 test('spectrum peaks identify 3 Hz and 7 Hz tones', () => {

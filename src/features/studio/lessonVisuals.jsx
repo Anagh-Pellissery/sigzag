@@ -1,10 +1,17 @@
 import React from 'react';
+import { lessonSignalSamples } from './lessonMath.js';
 
 const wavePath = (frequency = 2, amplitude = 1, phase = 0, square = false) => Array.from({ length: 81 }, (_, index) => {
   const x = (index / 80) * 640;
   const angle = (index / 80) * Math.PI * 4 * frequency + phase;
   const raw = square ? Math.sign(Math.sin(angle)) : Math.sin(angle);
   const y = 150 - raw * 70 * amplitude;
+  return `${index ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+}).join(' ');
+
+const samplesPath = (samples, valueIndex = 1, scale = 65) => samples.map((sample, index) => {
+  const x = sample[0] * 640;
+  const y = 150 - sample[valueIndex] * scale;
   return `${index ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`;
 }).join(' ');
 
@@ -27,12 +34,19 @@ export function LessonVisual({ visual }) {
       <Grid />
       {(kind === 'wave' || kind === 'dual-wave' || kind === 'decay') && (
         <>
-          <path className="lesson-wave-primary" d={wavePath(visual.frequency ?? 2, kind === 'decay' ? .75 : 1, visual.phase ?? 0, visual.square)} />
+          <path className="lesson-wave-primary" d={kind === 'decay' ? samplesPath(lessonSignalSamples(visual)) : wavePath(visual.frequency ?? 2, 1, visual.phase ?? 0, visual.square)} />
           {visual.secondary && <path className="lesson-wave-secondary" d={wavePath(Math.max(1, (visual.frequency ?? 1) / 3), .55, .8)} />}
           {kind === 'dual-wave' && <path className="lesson-wave-secondary" d={wavePath(visual.carrier ?? 7, .38, .2)} />}
           {visual.envelope && <><path className="lesson-envelope" d={wavePath(.5, visual.over ? 1.15 : .75)} /><path className="lesson-envelope" d={wavePath(.5, visual.over ? -1.15 : -.75)} /></>}
         </>
       )}
+      {kind === 'am' && (() => {
+        const samples = lessonSignalSamples(visual, 241);
+        const envelope = samplesPath(samples, 2);
+        const lowerEnvelope = samplesPath(samples.map(([u, y, value]) => [u, y, -value]), 2);
+        return <><path className="lesson-wave-primary" d={samplesPath(samples)} /><path className="lesson-envelope" d={envelope} /><path className="lesson-envelope" d={lowerEnvelope} /></>;
+      })()}
+      {kind === 'fourierSum' && <path className="lesson-wave-primary" d={samplesPath(lessonSignalSamples(visual, 401))} />}
       {kind === 'overlap' && <>
         <path className="lesson-wave-primary" d={wavePath(1, .8)} />
         <g transform={`translate(${(visual.phase ?? 0) * 240 - 80} 0)`}><path className="lesson-wave-secondary" d={wavePath(1, .8, Math.PI)} /></g>

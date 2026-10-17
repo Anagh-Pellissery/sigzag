@@ -38,6 +38,16 @@ test('visual block edits synchronize the formula and active AST', () => {
   assert.deepEqual(state.ast, state.lastValidAst);
 });
 
+test('block wrapping preserves the current tree and keeps Blocks mode active', () => {
+  let state = playgroundReducer(createPlaygroundState(), { type: 'setFormula', value: '2 * cos(2 * pi * 3 * t)' });
+  const original = state.blocks;
+  state = playgroundReducer(state, { type: 'wrapBlocks', wrapper: 'add' });
+  assert.equal(state.editorMode, 'blocks');
+  assert.deepEqual(state.blocks.left, original);
+  state = playgroundReducer(state, { type: 'wrapBlocks', wrapper: 'multiply' });
+  assert.deepEqual(state.blocks.left.left, original);
+});
+
 test('invalid formula preserves the last valid signal and announces one located error', () => {
   const valid = playgroundReducer(createPlaygroundState(), { type: 'setFormula', value: 'sin(t)' });
   const invalid = playgroundReducer(valid, { type: 'setFormula', value: 'sin(t' });
@@ -61,6 +71,22 @@ test('pipeline actions add, reorder, bypass, edit, and remove serializable opera
   state = playgroundReducer(state, { type: 'removeOperation', id: 'n' });
   assert.deepEqual(state.operations.map(({ id }) => id), ['a']);
   assert.doesNotThrow(() => JSON.stringify(state));
+});
+
+test('operation formula and kernel edits retain the last valid configuration', () => {
+  let state = createPlaygroundState({ operations: [
+    { id: 'add', type: 'add', enabled: true, params: { formula: 'sin(t)' } },
+    { id: 'kernel', type: 'convolution', enabled: true, params: { kernel: [0.5, 0.5] } },
+  ] });
+  state = playgroundReducer(state, { type: 'updateOperationFormula', id: 'add', value: 'cos(2*t)' });
+  assert.equal(state.operations[0].params.formula, 'cos(2*t)');
+  assert.ok(state.operations[0].params.ast);
+  state = playgroundReducer(state, { type: 'updateOperationFormula', id: 'add', value: 'sinn(t)' });
+  assert.equal(state.operations[0].params.formula, 'cos(2*t)');
+  assert.match(state.operations[0].error, /unknown function/i);
+  state = playgroundReducer(state, { type: 'updateOperationKernel', id: 'kernel', value: '0.2, nope, 0.2' });
+  assert.deepEqual(state.operations[1].params.kernel, [0.5, 0.5]);
+  assert.match(state.operations[1].error, /numbers/i);
 });
 
 test('reset restores the exact starter configuration', () => {
