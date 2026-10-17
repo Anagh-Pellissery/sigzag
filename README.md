@@ -1,10 +1,24 @@
-# SigZag – Interactive Signals & Systems Visualizer 🌊
+# SigZag – Interactive Signals & Communication Visualizer 🌊
 
-SigZag is an interactive, browser-based 3D educational tool designed to help engineering students build geometric intuition for complex mathematical signals and systems. 
+SigZag is an interactive, browser-based educational tool designed to help engineering students build intuition for signals, systems, and communication engineering.
 
 Instead of staring at static 2D plots in textbooks, this app allows you to explore functions dynamically, change signal parameters on the fly, and visualize transformations in interactive 3D space.
 
 ## Features & Modules
+
+### Principles of Communication
+
+A separate beginner-friendly subject path is available from the home page. It contains five guided labs:
+
+1. **Communication System** — follow a message through transmitter, noisy channel, receiver, and destination.
+2. **Amplitude Modulation** — manipulate message/carrier frequencies and see under-, full-, and over-modulation.
+3. **Sidebands & Multiplexing** — compare AM, DSB-SC, SSB, VSB, and QAM in time and frequency.
+4. **Angle Modulation** — contrast FM and PM, modulation index, bandwidth, PLL tracking, and noise behavior.
+5. **Sampling, Quantization & Noise** — explore Nyquist sampling, aliasing, bit depth, PCM, and quantization SNR.
+
+Each lab combines an interactive visual, a compact formula, a live observation, and a beginner-oriented “Try this” prompt.
+
+### Signals & Systems
 
 ### 1. Convolution
 Watch two signals slide and multiply over time to intuitively understand continuous time convolution.
@@ -54,3 +68,11 @@ First, ensure you have [Node.js](https://nodejs.org/) installed.
 
 4. **View the App:**
    Open your browser and navigate to `http://localhost:5173`.
+
+## Local checks
+
+```bash
+npm test
+npm run lint
+npm run build
+```
