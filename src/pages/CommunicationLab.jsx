@@ -4,11 +4,15 @@ import { communicationChapters, getCommunicationChapter } from '../features/comm
 import CommunicationSystemLab from '../features/communication/CommunicationSystemLab';
 import AmplitudeModulationLab from '../features/communication/AmplitudeModulationLab';
 import SidebandsLab from '../features/communication/SidebandsLab';
+import AngleModulationLab from '../features/communication/AngleModulationLab';
+import SamplingNoiseLab from '../features/communication/SamplingNoiseLab';
 
 const visualizers = {
   system: CommunicationSystemLab,
   am: AmplitudeModulationLab,
   sidebands: SidebandsLab,
+  angle: AngleModulationLab,
+  sampling: SamplingNoiseLab,
 };
 
 const CommunicationLab = () => {

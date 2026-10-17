@@ -68,6 +68,16 @@ export function estimatedQuantizationSnr(bits) {
   return Number((6.02 * Math.max(1, Number(bits)) + 1.76).toFixed(2));
 }
 
+export function carsonBandwidth(peakDeviation, messageBandwidth) {
+  return 2 * (Math.max(0, Number(peakDeviation)) + Math.max(0, Number(messageBandwidth)));
+}
+
+export function aliasedFrequency(signalFrequency, samplingRate) {
+  const frequency = Math.abs(Number(signalFrequency)) || 0;
+  const rate = Math.abs(Number(samplingRate)) || 1;
+  return Math.abs((((frequency + rate / 2) % rate) + rate) % rate - rate / 2);
+}
+
 export function sidebandProfile(mode, carrierFrequency, messageFrequency) {
   const carrier = Math.max(0, Number(carrierFrequency));
   const message = Math.max(0, Number(messageFrequency));

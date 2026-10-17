@@ -5,6 +5,8 @@ import {
   amEnvelopeState,
   amSignal,
   angleSignal,
+  aliasedFrequency,
+  carsonBandwidth,
   estimatedQuantizationSnr,
   quantize,
   sampleWave,
@@ -77,4 +79,15 @@ test('sidebandProfile exposes the correct occupied frequencies and bandwidth', (
   assert.deepEqual(sidebandProfile('ssb', 10, 2).frequencies, [12]);
   assert.equal(sidebandProfile('vsb', 10, 2).bandwidth, 2.5);
   assert.deepEqual(sidebandProfile('qam', 10, 2).amplitudes, [0.75, 0.75]);
+});
+
+test('carsonBandwidth includes peak deviation and message bandwidth', () => {
+  assert.equal(carsonBandwidth(5, 2), 14);
+  assert.equal(carsonBandwidth(0, 2), 4);
+});
+
+test('aliasedFrequency folds frequencies into the first Nyquist zone', () => {
+  assert.equal(aliasedFrequency(7, 10), 3);
+  assert.equal(aliasedFrequency(4, 12), 4);
+  assert.equal(aliasedFrequency(6, 6), 0);
 });
