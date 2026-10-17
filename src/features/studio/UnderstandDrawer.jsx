@@ -27,7 +27,7 @@ export default function UnderstandDrawer({ topic, open, onClose, triggerRef }) {
 
   if (!open) return null;
   return (
-    <div className="understand-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="understand-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { onClose(); triggerRef.current?.focus(); } }}>
       <aside className="understand-drawer glass-panel" ref={drawerRef} role="dialog" aria-modal="true" aria-labelledby="understand-title">
         <div className="understand-heading">
           <div><span>Understand</span><h2 id="understand-title">Connect the idea</h2></div>

@@ -22,6 +22,7 @@ const CommunicationHome = () => (
         </p>
         <div className="hero-actions">
           <Link className="primary-action" to="/communication/lab?chapter=system">Start the guided lab <span>→</span></Link>
+          <Link className="text-action" to="/playground">Open signal playground</Link>
           <a className="text-action" href="#chapters">Browse chapters</a>
         </div>
       </div>

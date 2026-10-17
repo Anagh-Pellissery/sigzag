@@ -51,7 +51,7 @@ const Home = () => {
         <p>Play with the mathematics behind signals, systems, and communication—then watch every parameter change become visible.</p>
         <div className="hero-actions">
           <a className="primary-action" href="#subjects">Explore subjects <span>↓</span></a>
-          <Link className="text-action" to="/communication/lab?chapter=system">Jump into a lab</Link>
+          <Link className="text-action" to="/playground">Create your own signal →</Link>
         </div>
       </section>
 
@@ -74,6 +74,13 @@ const Home = () => {
             <h3>Principles of Communication</h3>
             <p>Modulation, sidebands, sampling, and noise—built as a guided beginner journey.</p>
             <span className="subject-link">Begin the new path →</span>
+          </Link>
+          <Link className="subject-card glass-panel playground-subject" to="/playground">
+            <span className="subject-index">03</span>
+            <div className="subject-symbol">ƒ</div>
+            <h3>Signal Playground</h3>
+            <p>Choose a preset, connect visual operations, or write a safe formula and compare every transformation.</p>
+            <span className="subject-link">Build a signal →</span>
           </Link>
         </div>
       </section>

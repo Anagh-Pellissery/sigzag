@@ -33,7 +33,7 @@ export default function LearningStudio({ topic, simulation }) {
         </nav>
       </header>
 
-      <main className="studio-main page-shell">
+      <div className="studio-main page-shell">
         <StudioControls mode={mode} onModeChange={setMode} onOpenUnderstand={() => setUnderstandOpen(true)} understandButtonRef={understandTriggerRef} />
         <section className="studio-stage glass-panel">
           <h2 className="sr-only" tabIndex="-1" ref={headingRef}>{mode === 'learn' ? 'Learn' : mode === 'simulate' ? 'Simulate' : 'Your Turn'}: {topic.title}</h2>
@@ -45,7 +45,7 @@ export default function LearningStudio({ topic, simulation }) {
           {previous ? <Link to={previous.route}>← <span><small>Previous</small>{previous.title}</span></Link> : <span />}
           {next ? <Link to={next.route}><span><small>Next</small>{next.title}</span> →</Link> : <Link to="/playground"><span><small>Continue</small>Open Playground</span> →</Link>}
         </nav>
-      </main>
+      </div>
       <UnderstandDrawer topic={topic} open={understandOpen} onClose={closeUnderstand} triggerRef={understandTriggerRef} />
     </div>
   );

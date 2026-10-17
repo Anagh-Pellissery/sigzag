@@ -628,7 +628,7 @@ select.control-input:focus, select:focus {
 
 .subject-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
 }
 
@@ -652,6 +652,15 @@ select.control-input:focus, select:focus {
 
 .communication-subject::after {
   background: radial-gradient(circle, rgba(255,0,60,0.16), transparent 65%);
+}
+
+.playground-subject::after {
+  background: radial-gradient(circle, rgba(155,123,255,0.18), transparent 65%);
+}
+
+.playground-subject .subject-symbol {
+  color: var(--accent-violet);
+  text-shadow: 0 0 25px rgba(155,123,255,.35);
 }
 
 .subject-card:hover {
@@ -1336,6 +1345,7 @@ select.control-input:focus, select:focus {
 }
 
 @media screen and (max-width: 850px) {
+  .subject-grid { grid-template-columns: 1fr; }
   .lab-grid { grid-template-columns: 1fr; }
   .lab-stage { min-height: auto; }
   .lab-sidebar { grid-template-columns: repeat(2, minmax(0,1fr)); }
