@@ -7,6 +7,7 @@ import Fourier from './pages/Fourier';
 import FourierSeries from './pages/FourierSeries';
 import Laplace from './pages/Laplace';
 import ZTransform from './pages/ZTransform';
+import CommunicationHome from './pages/CommunicationHome';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="fourier-series" element={<FourierSeries />} />
         <Route path="laplace" element={<Laplace />} />
         <Route path="ztransform" element={<ZTransform />} />
+        <Route path="communication" element={<CommunicationHome />} />
       </Route>
     </Routes>
   );

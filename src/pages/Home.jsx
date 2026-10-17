@@ -32,45 +32,69 @@ const HeroScene = () => {
 };
 
 const Home = () => {
+  const signalModules = [
+    ['Convolution', '/convolution', 'Watch two signals slide, overlap, and build a new output.'],
+    ['Fourier Transform', '/fourier', 'Wrap time around frequency and reveal the tones hidden inside.'],
+    ['Fourier Series', '/fourier-series', 'Stack harmonics until they reconstruct square and sawtooth waves.'],
+    ['Laplace Transform', '/laplace', 'Explore poles, zeros, and stability across the complex s-plane.'],
+    ['Z-Transform', '/ztransform', 'See discrete systems and stability on the complex z-plane.'],
+  ];
+
   return (
-    <>
-      <div className="canvas-container">
+    <div className="home-page">
+      <div className="home-canvas" aria-hidden="true">
         <HeroScene />
       </div>
-      <div className="ui-overlay hero-page">
-        <h1 className="hero-title ui-content">Master Signals & Systems</h1>
-        <p className="hero-subtitle ui-content">
-          Interactive 3D visualizations for college students to intuit mathematically rigorous concepts like Convolution and Fourier Transforms.
-        </p>
-        
-        <div className="modules-grid ui-content">
-          <Link to="/convolution" className="glass-panel module-card">
-            <h2 className="module-title">Convolution</h2>
-            <p className="module-desc">Watch two signals slide and multiply over time to intuitively understand continuous convolution.</p>
-          </Link>
-          
-          <Link to="/fourier" className="glass-panel module-card">
-            <h2 className="module-title">Fourier Transform</h2>
-            <p className="module-desc">See the time domain wrap around the frequency axis in 3D to reveal frequency components.</p>
-          </Link>
-          
-          <Link to="/fourier-series" className="glass-panel module-card">
-            <h2 className="module-title">Fourier Series</h2>
-            <p className="module-desc">Visualize how summing individual sine and cosine waves (harmonics) reconstructs any periodic signal.</p>
-          </Link>
+      <section className="home-hero page-shell">
+        <span className="section-kicker">Interactive engineering lab</span>
+        <h1>Don’t just solve signals.<br /><span>See them think.</span></h1>
+        <p>Play with the mathematics behind signals, systems, and communication—then watch every parameter change become visible.</p>
+        <div className="hero-actions">
+          <a className="primary-action" href="#subjects">Explore subjects <span>↓</span></a>
+          <Link className="text-action" to="/communication/lab?chapter=system">Jump into a lab</Link>
+        </div>
+      </section>
 
-          <Link to="/laplace" className="glass-panel module-card">
-            <h2 className="module-title">Laplace Transform</h2>
-            <p className="module-desc">Explore the complex s-plane to see how system stability maps to 3D surface poles and zeros.</p>
-          </Link>
-
-          <Link to="/ztransform" className="glass-panel module-card">
-            <h2 className="module-title">Z-Transform</h2>
-            <p className="module-desc">Examine discrete systems on the complex z-plane and how the unit circle defines stability.</p>
+      <section className="subject-section page-shell" id="subjects">
+        <div className="section-heading-row">
+          <div><span className="section-kicker">Choose a subject</span><h2>Two ways to understand a signal</h2></div>
+          <p>Study how signals behave, then discover how they carry information.</p>
+        </div>
+        <div className="subject-grid">
+          <a className="subject-card glass-panel signal-subject" href="#signals">
+            <span className="subject-index">01</span>
+            <div className="subject-symbol">∿</div>
+            <h3>Signals &amp; Systems</h3>
+            <p>Transforms, convolution, stability, and the mathematical language behind changing signals.</p>
+            <span className="subject-link">Explore 5 visualizers →</span>
+          </a>
+          <Link className="subject-card glass-panel communication-subject" to="/communication">
+            <span className="subject-index">02</span>
+            <div className="subject-symbol">⌁</div>
+            <h3>Principles of Communication</h3>
+            <p>Modulation, sidebands, sampling, and noise—built as a guided beginner journey.</p>
+            <span className="subject-link">Begin the new path →</span>
           </Link>
         </div>
-      </div>
-    </>
+      </section>
+
+      <section className="signal-modules page-shell" id="signals">
+        <div className="section-heading-row">
+          <div><span className="section-kicker">Signals &amp; Systems</span><h2>Your original visual lab</h2></div>
+          <p>Five interactive spaces for the core transforms and operations.</p>
+        </div>
+        <div className="modules-grid">
+          {signalModules.map(([title, path, description], index) => (
+            <Link to={path} className="glass-panel module-card" key={path}>
+              <span className="module-number">0{index + 1}</span>
+              <h3 className="module-title">{title}</h3>
+              <p className="module-desc">{description}</p>
+              <span className="module-open">Open visualizer ↗</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 };
 

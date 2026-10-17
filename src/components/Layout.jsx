@@ -1,19 +1,17 @@
 import React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 
 const Layout = () => {
   return (
     <div className="layout">
       <nav className="navbar">
-        <div className="logo">SignalsVis</div>
+        <Link to="/" className="logo" aria-label="SigZag home">Sig<span>Zag</span></Link>
         <div className="nav-links">
-          <NavLink to="/" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Home</NavLink>
-          <NavLink to="/convolution" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Convolution</NavLink>
-          <NavLink to="/fourier-series" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Fourier Series</NavLink>
-          <NavLink to="/fourier" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Fourier Transform</NavLink>
-          <NavLink to="/laplace" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Laplace</NavLink>
-          <NavLink to="/ztransform" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Z-Transform</NavLink>
+          <NavLink to="/" end className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Home</NavLink>
+          <Link to="/#signals" className="nav-link">Signals &amp; Systems</Link>
+          <NavLink to="/communication" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Communication</NavLink>
         </div>
+        <Link className="nav-cta" to="/communication/lab?chapter=system">Open lab <span>↗</span></Link>
       </nav>
       <main className="main-content">
         <Outlet />
