@@ -81,7 +81,7 @@ const SamplingNoiseLab = () => {
       controls={(
         <>
           <RangeControl label="Signal frequency" value={signalFrequency} min={1} max={8} step={1} unit=" Hz" onChange={setSignalFrequency} />
-          <RangeControl label="Sampling rate" value={samplingRate} min={4} max={24} step={1} unit=" /s" onChange={setSamplingRate} hint={`Nyquist asks for at least ${signalFrequency * 2} samples/s.`} />
+          <RangeControl label="Sampling rate" value={samplingRate} min={4} max={24} step={1} unit=" /s" onChange={setSamplingRate} hint={`The theoretical boundary is ${signalFrequency * 2}/s; sample above it to avoid phase ambiguity.`} />
           <RangeControl label="Bit depth" value={bits} min={2} max={8} step={1} unit=" bits" onChange={setBits} />
           <RangeControl label="Analog noise" value={noise.toFixed(2)} min={0} max={0.5} step={0.02} onChange={setNoise} />
         </>
@@ -91,7 +91,9 @@ const SamplingNoiseLab = () => {
       prompt="Set the signal to 7 Hz and sampling to 10/s. The samples now trace a false 3 Hz wave—that visible lie is aliasing."
       note={state.id === 'aliasing'
         ? `The ${signalFrequency} Hz input masquerades as ${visibleFrequency.toFixed(1)} Hz. No reconstruction filter can know the original after sampling.`
-        : `${samplingRate} samples/s can represent this ${signalFrequency} Hz signal. More bits reduce the staircase without changing the sampling times.`}
+        : state.phaseSensitive
+          ? `Exactly 2fm is a fragile boundary: this phase lands every sample on a zero crossing. Sampling above ${signalFrequency * 2}/s removes that ambiguity.`
+          : `${samplingRate} samples/s can represent this ${signalFrequency} Hz signal. More bits reduce the staircase without changing the sampling times.`}
     />
   );
 };

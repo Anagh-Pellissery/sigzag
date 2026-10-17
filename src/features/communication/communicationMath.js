@@ -31,6 +31,13 @@ export function amEnvelopeState(modulationIndex) {
   return { id: 'under', label: 'Clean envelope', tone: 'cyan' };
 }
 
+export function amDetectedEnvelope(t, {
+  messageFrequency = 1,
+  modulationIndex = 0.7,
+} = {}) {
+  return Math.abs(1 + modulationIndex * Math.cos(TAU * messageFrequency * t));
+}
+
 export function angleSignal(t, {
   mode = 'fm',
   messageFrequency = 1,
@@ -51,9 +58,20 @@ export function samplingState(signalFrequency, samplingRate) {
     return { id: 'aliasing', label: 'Aliasing', tone: 'danger' };
   }
   if (Math.abs(rate - nyquistRate) < 1e-9) {
-    return { id: 'edge', label: 'Nyquist edge', tone: 'warning' };
+    return { id: 'edge', label: 'Nyquist edge', tone: 'warning', phaseSensitive: true };
   }
   return { id: 'safe', label: 'Faithful sampling', tone: 'success' };
+}
+
+export function qamSignal(t, {
+  messageFrequency = 1,
+  carrierFrequency = 8,
+} = {}) {
+  const messagePhase = TAU * messageFrequency * t;
+  const carrierPhase = TAU * carrierFrequency * t;
+  const inPhase = Math.cos(messagePhase) * Math.cos(carrierPhase);
+  const quadrature = Math.sin(messagePhase) * Math.sin(carrierPhase);
+  return inPhase + quadrature;
 }
 
 export function quantize(value, bits) {

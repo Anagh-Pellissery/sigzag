@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 
 import {
   amEnvelopeState,
+  amDetectedEnvelope,
   amSignal,
   angleSignal,
   aliasedFrequency,
   carsonBandwidth,
   estimatedQuantizationSnr,
   quantize,
+  qamSignal,
   sampleWave,
   samplingState,
   sidebandProfile,
@@ -35,9 +37,14 @@ test('amEnvelopeState distinguishes under, full, and over modulation', () => {
   assert.equal(amEnvelopeState(1.01).id, 'over');
 });
 
+test('amDetectedEnvelope folds a negative over-modulated envelope upward', () => {
+  const detected = amDetectedEnvelope(0.5, { messageFrequency: 1, modulationIndex: 1.4 });
+  assert.ok(Math.abs(detected - 0.4) < 1e-12);
+});
+
 test('samplingState distinguishes aliasing, Nyquist edge, and safe sampling', () => {
   assert.equal(samplingState(4, 7.9).id, 'aliasing');
-  assert.equal(samplingState(4, 8).id, 'edge');
+  assert.deepEqual(samplingState(4, 8), { id: 'edge', label: 'Nyquist edge', tone: 'warning', phaseSensitive: true });
   assert.equal(samplingState(4, 12).id, 'safe');
 });
 
@@ -79,6 +86,12 @@ test('sidebandProfile exposes the correct occupied frequencies and bandwidth', (
   assert.deepEqual(sidebandProfile('ssb', 10, 2).frequencies, [12]);
   assert.equal(sidebandProfile('vsb', 10, 2).bandwidth, 2.5);
   assert.deepEqual(sidebandProfile('qam', 10, 2).amplitudes, [0.75, 0.75]);
+});
+
+test('qamSignal keeps both message channels inside the advertised message bandwidth', () => {
+  const value = qamSignal(0.125, { messageFrequency: 2, carrierFrequency: 10 });
+  assert.ok(Math.abs(value - 1) < 1e-12);
+  assert.equal(sidebandProfile('qam', 10, 2).bandwidth, 4);
 });
 
 test('carsonBandwidth includes peak deviation and message bandwidth', () => {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Plot from './Plot';
 import { LabFrame, RangeControl, SegmentedControl, StatusPill } from './LabControls';
-import { amSignal, sampleWave, sidebandProfile } from './communicationMath';
+import { amSignal, qamSignal, sampleWave, sidebandProfile } from './communicationMath';
 
 const modeInfo = {
   am: { label: 'AM', description: 'Carrier plus two sidebands. Easy detection, but much of the power carries no information.', detector: 'Envelope detector works.' },
@@ -20,9 +20,8 @@ const SidebandsLab = () => {
 
   const waveform = useMemo(() => sampleWave((t) => {
     const message = Math.cos(Math.PI * 2 * messageFrequency * t);
-    const quadrature = Math.sin(Math.PI * 2 * messageFrequency * 1.5 * t);
     if (mode === 'am') return amSignal(t, { messageFrequency, carrierFrequency, modulationIndex: 0.8 });
-    if (mode === 'qam') return message * Math.cos(Math.PI * 2 * carrierFrequency * t) + quadrature * Math.sin(Math.PI * 2 * carrierFrequency * t);
+    if (mode === 'qam') return qamSignal(t, { messageFrequency, carrierFrequency });
     if (mode === 'ssb') return Math.cos(Math.PI * 2 * (carrierFrequency + messageFrequency) * t);
     if (mode === 'vsb') return Math.cos(Math.PI * 2 * (carrierFrequency + messageFrequency) * t) + 0.35 * Math.cos(Math.PI * 2 * (carrierFrequency - messageFrequency * 0.25) * t);
     return message * Math.cos(Math.PI * 2 * carrierFrequency * t);

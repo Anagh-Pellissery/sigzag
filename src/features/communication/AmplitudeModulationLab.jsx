@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Plot from './Plot';
 import { LabFrame, RangeControl, SegmentedControl, StatusPill } from './LabControls';
-import { amEnvelopeState, amSignal, sampleWave } from './communicationMath';
+import { amDetectedEnvelope, amEnvelopeState, amSignal, sampleWave } from './communicationMath';
 
 const AmplitudeModulationLab = () => {
   const [messageFrequency, setMessageFrequency] = useState(1);
@@ -14,7 +14,7 @@ const AmplitudeModulationLab = () => {
     const message = sampleWave((t) => Math.cos(Math.PI * 2 * messageFrequency * t), { count: 260 });
     const carrier = sampleWave((t) => Math.cos(Math.PI * 2 * carrierFrequency * t), { count: 520 });
     const modulated = sampleWave((t) => amSignal(t, { messageFrequency, carrierFrequency, modulationIndex }), { count: 520 });
-    const topEnvelope = sampleWave((t) => 1 + modulationIndex * Math.cos(Math.PI * 2 * messageFrequency * t), { count: 260 });
+    const topEnvelope = sampleWave((t) => amDetectedEnvelope(t, { messageFrequency, modulationIndex }), { count: 260 });
     const bottomEnvelope = topEnvelope.map(([t, value]) => [t, -value]);
     return { message, carrier, modulated, topEnvelope, bottomEnvelope };
   }, [messageFrequency, carrierFrequency, modulationIndex]);
@@ -46,8 +46,8 @@ const AmplitudeModulationLab = () => {
       )}
       description="AM stores the message in the carrier’s changing height. A simple envelope detector traces that outline, but it cannot follow folds created by over-modulation."
       formula="s(t) = [1 + μm(t)] cos(2πfct)"
-      prompt="Move μ through 1.0, then switch to Detector. Above 1.0 the cyan outline crosses itself and no longer represents the original message."
-      note={modulationIndex > 1 ? 'The envelope is folding: a basic detector will distort the recovered message.' : `The carrier stays fast while the ${messageFrequency} Hz message controls its height.`}
+      prompt="Move μ through 1.0, then switch to Detector. Above 1.0 the cyan outline folds upward and no longer matches the original message."
+      note={modulationIndex > 1 ? 'The detector takes the envelope magnitude, folding negative sections upward and distorting the recovered message.' : `The carrier stays fast while the ${messageFrequency} Hz message controls its height.`}
     />
   );
 };

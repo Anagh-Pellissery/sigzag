@@ -8,7 +8,7 @@ const Layout = () => {
         <Link to="/" className="logo" aria-label="SigZag home">Sig<span>Zag</span></Link>
         <div className="nav-links">
           <NavLink to="/" end className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Home</NavLink>
-          <Link to="/#signals" className="nav-link">Signals &amp; Systems</Link>
+          <a href="/#signals" className="nav-link">Signals &amp; Systems</a>
           <NavLink to="/communication" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Communication</NavLink>
         </div>
         <Link className="nav-cta" to="/communication/lab?chapter=system">Open lab <span>↗</span></Link>
