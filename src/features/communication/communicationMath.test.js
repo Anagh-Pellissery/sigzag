@@ -9,6 +9,7 @@ import {
   quantize,
   sampleWave,
   samplingState,
+  sidebandProfile,
   toSvgPath,
 } from './communicationMath.js';
 
@@ -63,4 +64,17 @@ test('angleSignal differentiates FM and PM phase behavior', () => {
 test('toSvgPath maps data ranges into SVG coordinates', () => {
   const path = toSvgPath([[0, 0], [1, 1]], 100, 50, { x: [0, 1], y: [-1, 1] });
   assert.equal(path, 'M 0 25 L 100 0');
+});
+
+test('sidebandProfile exposes the correct occupied frequencies and bandwidth', () => {
+  assert.deepEqual(sidebandProfile('am', 10, 2), {
+    frequencies: [8, 10, 12],
+    amplitudes: [0.5, 1, 0.5],
+    bandwidth: 4,
+    carrierVisible: true,
+  });
+  assert.deepEqual(sidebandProfile('dsb', 10, 2).frequencies, [8, 12]);
+  assert.deepEqual(sidebandProfile('ssb', 10, 2).frequencies, [12]);
+  assert.equal(sidebandProfile('vsb', 10, 2).bandwidth, 2.5);
+  assert.deepEqual(sidebandProfile('qam', 10, 2).amplitudes, [0.75, 0.75]);
 });

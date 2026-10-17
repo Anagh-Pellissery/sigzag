@@ -68,6 +68,44 @@ export function estimatedQuantizationSnr(bits) {
   return Number((6.02 * Math.max(1, Number(bits)) + 1.76).toFixed(2));
 }
 
+export function sidebandProfile(mode, carrierFrequency, messageFrequency) {
+  const carrier = Math.max(0, Number(carrierFrequency));
+  const message = Math.max(0, Number(messageFrequency));
+  const profiles = {
+    am: {
+      frequencies: [carrier - message, carrier, carrier + message],
+      amplitudes: [0.5, 1, 0.5],
+      bandwidth: message * 2,
+      carrierVisible: true,
+    },
+    dsb: {
+      frequencies: [carrier - message, carrier + message],
+      amplitudes: [1, 1],
+      bandwidth: message * 2,
+      carrierVisible: false,
+    },
+    ssb: {
+      frequencies: [carrier + message],
+      amplitudes: [1],
+      bandwidth: message,
+      carrierVisible: false,
+    },
+    vsb: {
+      frequencies: [carrier - message * 0.25, carrier + message],
+      amplitudes: [0.35, 1],
+      bandwidth: message * 1.25,
+      carrierVisible: false,
+    },
+    qam: {
+      frequencies: [carrier - message, carrier + message],
+      amplitudes: [0.75, 0.75],
+      bandwidth: message * 2,
+      carrierVisible: false,
+    },
+  };
+  return profiles[mode] ?? profiles.am;
+}
+
 export function toSvgPath(points, width, height, range = {}) {
   if (!points.length) return '';
   const xValues = points.map(([x]) => x);
