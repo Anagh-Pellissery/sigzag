@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  amEnvelopeState,
+  amSignal,
+  angleSignal,
+  estimatedQuantizationSnr,
+  quantize,
+  sampleWave,
+  samplingState,
+  toSvgPath,
+} from './communicationMath.js';
+
+test('amSignal preserves the carrier when modulation index is zero', () => {
+  assert.equal(amSignal(0, { messageFrequency: 1, carrierFrequency: 8, modulationIndex: 0 }), 1);
+});
+
+test('amSignal reaches twice the carrier amplitude at full modulation', () => {
+  assert.equal(amSignal(0, { messageFrequency: 1, carrierFrequency: 8, modulationIndex: 1 }), 2);
+});
+
+test('amSignal exposes an inverted envelope during over-modulation', () => {
+  const value = amSignal(0, { messageFrequency: 1, carrierFrequency: 8, modulationIndex: 1.4 });
+  assert.ok(Math.abs(value - 2.4) < 1e-12);
+  assert.equal(amEnvelopeState(1.4).id, 'over');
+});
+
+test('amEnvelopeState distinguishes under, full, and over modulation', () => {
+  assert.equal(amEnvelopeState(0.6).id, 'under');
+  assert.equal(amEnvelopeState(1).id, 'full');
+  assert.equal(amEnvelopeState(1.01).id, 'over');
+});
+
+test('samplingState distinguishes aliasing, Nyquist edge, and safe sampling', () => {
+  assert.equal(samplingState(4, 7.9).id, 'aliasing');
+  assert.equal(samplingState(4, 8).id, 'edge');
+  assert.equal(samplingState(4, 12).id, 'safe');
+});
+
+test('quantize remains finite at low and high supported bit depths', () => {
+  assert.equal(quantize(0.4, 2), 1 / 3);
+  assert.equal(quantize(-1, 8), -1);
+  assert.equal(quantize(1, 8), 1);
+});
+
+test('estimatedQuantizationSnr uses the ideal PCM approximation', () => {
+  assert.equal(estimatedQuantizationSnr(4), 25.84);
+});
+
+test('sampleWave includes both ends of the requested domain', () => {
+  const points = sampleWave((x) => x * 2, { start: 0, end: 1, count: 3 });
+  assert.deepEqual(points, [[0, 0], [0.5, 1], [1, 2]]);
+});
+
+test('angleSignal differentiates FM and PM phase behavior', () => {
+  const fm = angleSignal(0.25, { mode: 'fm', messageFrequency: 1, carrierFrequency: 1, modulationIndex: 1 });
+  const pm = angleSignal(0.25, { mode: 'pm', messageFrequency: 1, carrierFrequency: 1, modulationIndex: 1 });
+  assert.ok(Math.abs(fm - -0.8414709848078965) < 1e-12);
+  assert.ok(Math.abs(pm) < 1e-12);
+});
+
+test('toSvgPath maps data ranges into SVG coordinates', () => {
+  const path = toSvgPath([[0, 0], [1, 1]], 100, 50, { x: [0, 1], y: [-1, 1] });
+  assert.equal(path, 'M 0 25 L 100 0');
+});
