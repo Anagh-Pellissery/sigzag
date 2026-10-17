@@ -8,6 +8,7 @@ const Plot = ({
   yLabel = 'amplitude',
   range = { x: [0, 1], y: [-2, 2] },
   height = 250,
+  description,
   children,
 }) => {
   const titleId = useId();
@@ -21,8 +22,9 @@ const Plot = ({
         <span>{title}</span>
         <span className="plot-live"><i /> live signal</span>
       </div>
-      <svg viewBox={`0 0 ${width} ${plotHeight}`} role="img" aria-labelledby={titleId} preserveAspectRatio="none">
+      <svg viewBox={`0 0 ${width} ${plotHeight}`} role="img" aria-labelledby={titleId} aria-describedby={description ? `${titleId}-description` : undefined} preserveAspectRatio="none">
         <title id={titleId}>{title}</title>
+        {description && <desc id={`${titleId}-description`}>{description}</desc>}
         <defs>
           <pattern id={`grid-${titleId.replaceAll(':', '')}`} width="50" height="50" patternUnits="userSpaceOnUse">
             <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(255,255,255,.06)" strokeWidth="1" />

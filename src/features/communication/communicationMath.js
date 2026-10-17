@@ -137,16 +137,23 @@ export function sidebandProfile(mode, carrierFrequency, messageFrequency) {
 export function toSvgPath(points, width, height, range = {}) {
   if (!points.length) return '';
   const xValues = points.map(([x]) => x);
-  const yValues = points.map(([, y]) => y);
+  const yValues = points.map(([, y]) => y).filter((value) => typeof value === 'number' && Number.isFinite(value));
   const [xMin, xMax] = range.x ?? [Math.min(...xValues), Math.max(...xValues)];
-  const [yMin, yMax] = range.y ?? [Math.min(...yValues), Math.max(...yValues)];
+  const [yMin, yMax] = range.y ?? (yValues.length ? [Math.min(...yValues), Math.max(...yValues)] : [-1, 1]);
   const xSpan = xMax - xMin || 1;
   const ySpan = yMax - yMin || 1;
   const format = (value) => `${Number(value.toFixed(3))}`;
+  let segmentOpen = false;
 
-  return points.map(([x, y], index) => {
+  return points.flatMap(([x, y]) => {
+    if (typeof y !== 'number' || !Number.isFinite(y)) {
+      segmentOpen = false;
+      return [];
+    }
     const svgX = ((x - xMin) / xSpan) * width;
     const svgY = height - ((y - yMin) / ySpan) * height;
-    return `${index === 0 ? 'M' : 'L'} ${format(svgX)} ${format(svgY)}`;
+    const command = `${segmentOpen ? 'L' : 'M'} ${format(svgX)} ${format(svgY)}`;
+    segmentOpen = true;
+    return command;
   }).join(' ');
 }

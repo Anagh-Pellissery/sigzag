@@ -75,6 +75,12 @@ test('toSvgPath maps data ranges into SVG coordinates', () => {
   assert.equal(path, 'M 0 25 L 100 0');
 });
 
+test('toSvgPath renders non-finite samples as visible gaps', () => {
+  const path = toSvgPath([[0, 0], [0.5, null], [1, 1]], 100, 50, { x: [0, 1], y: [-1, 1] });
+  assert.equal(path, 'M 0 25 M 100 0');
+  assert.doesNotMatch(path, /NaN/);
+});
+
 test('sidebandProfile exposes the correct occupied frequencies and bandwidth', () => {
   assert.deepEqual(sidebandProfile('am', 10, 2), {
     frequencies: [8, 10, 12],
