@@ -35,6 +35,9 @@ export default function UnderstandDrawer({ topic, open, onClose, triggerRef }) {
         </div>
         <p>{topic.summary}</p>
         <div className="understand-formula"><span>Key relationship</span><strong>{topic.formula}</strong></div>
+        {topic.questions?.length > 0 && (
+          <section><span>Questions this chapter answers</span><dl className="understand-questions">{topic.questions.map((item) => <div key={item.q}><dt>{item.q}</dt><dd>{item.a}</dd></div>)}</dl></section>
+        )}
         <section><span>Try next</span><ul>{topic.prompts.map((prompt) => <li key={prompt}>{prompt}</li>)}</ul></section>
         <section><span>Related concepts</span><div className="topic-pills">{topic.relatedConcepts.map((concept) => <span key={concept}>{concept}</span>)}</div></section>
       </aside>

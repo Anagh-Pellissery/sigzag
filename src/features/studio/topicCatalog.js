@@ -1,3 +1,5 @@
+import { antennaTopics } from '../antenna/antennaTopics.js';
+
 const scene = (id, caption, visual, options = {}) => ({ id, duration: options.duration ?? 3200, caption, visual, checkpoint: options.checkpoint });
 const lesson = (title, scenes) => ({ title, scenes });
 const sineStarter = (frequency = 1, operations = []) => ({ preset: { type: 'sine', amplitude: 1, frequency, phase: 0 }, operations, domain: [-1, 1], resolution: 512 });
@@ -118,6 +120,7 @@ export const topics = [
     ]),
     playgroundStarter: sineStarter(3, [{ id: 'sample', type: 'sampling', enabled: true, params: { every: 5 } }, { id: 'quantize', type: 'quantization', enabled: true, params: { levels: 8 } }]), prompts: ['Undersample on purpose.', 'Compare 4 and 32 levels.'], relatedConcepts: ['Nyquist', 'PCM', 'SNR'],
   },
+  ...antennaTopics,
 ];
 
 export function getTopicDefinition(id) {

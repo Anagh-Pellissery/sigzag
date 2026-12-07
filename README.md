@@ -1,15 +1,15 @@
 # SigZag — Unified Signals Learning Studio
 
-SigZag is a local, browser-based learning environment for Signals & Systems and Principles of Communication. It turns formulas into guided animations, interactive simulations, and editable signal experiments aimed at engineering students seeing these ideas for the first time.
+SigZag is a local, browser-based learning environment for Signals & Systems, Principles of Communication, and Antenna Design. It turns formulas into guided animations, interactive simulations, and editable signal experiments aimed at engineering students seeing these ideas for the first time.
 
 ## One learning flow for every topic
 
-All ten topics use the same Learning Studio:
+All nineteen topics use the same Learning Studio:
 
 - **Learn** — a short, captioned, in-app animated lesson with play, pause, scene steps, and checkpoints.
 - **Simulate** — the topic's focused 2D or 3D visualizer and live controls.
-- **Your Turn** — a topic-configured signal playground for changing the input and transformation chain.
-- **Understand** — the key relationship, a plain-language explanation, experiments to try, and related concepts.
+- **Your Turn** — a topic-configured signal playground for changing the input and transformation chain. Antenna chapters have no time-domain signal to edit, so they omit this tab.
+- **Understand** — the key relationship, a plain-language explanation, experiments to try, and related concepts. Antenna chapters add a short question-and-answer list.
 
 The original 3D calculations are preserved and their canvases mount only while **Simulate** is active.
 
@@ -31,6 +31,23 @@ The original 3D calculations are preserved and their canvases mount only while *
 - Sidebands & Multiplexing — `/communication/lab?chapter=sidebands`
 - Angle Modulation — `/communication/lab?chapter=angle`
 - Sampling, Quantization & Noise — `/communication/lab?chapter=sampling`
+
+### Antenna Design
+
+Nine chapters follow one worked example: a 9.5 GHz microstrip patch on a 1.5 mm, εr 3.5 substrate, covering 8.5–10.5 GHz and combined into a 2×2 array. Add `&mode=simulate` to any lab link to open the simulator directly.
+
+- Subject overview — `/antenna`
+- Radiation & Patterns — `/antenna/lab?chapter=radiation`
+- Lines, Impedance & S11 — `/antenna/lab?chapter=line-match`
+- Resonance & Bandwidth — `/antenna/lab?chapter=bandwidth`
+- Microstrip Patch Design — `/antenna/lab?chapter=patch`
+- Cavity Modes & Shorting Pins — `/antenna/lab?chapter=modes`
+- Matching & Feed Networks — `/antenna/lab?chapter=feed`
+- Arrays & Beam Shape — `/antenna/lab?chapter=array`
+- Polarization & Cross-Pol — `/antenna/lab?chapter=polarization`
+- Sweeps & Optimizers — `/antenna/lab?chapter=tuning`
+
+The antenna labs use closed-form textbook models (microstrip line equations, the transmission-line and cavity models of a patch, resonant-circuit S11, the uniform array factor). They show how each dimension changes the result; they do not replace a full-wave solver, and their numbers will differ from one.
 
 ### Open signal workspace
 

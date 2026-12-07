@@ -10,6 +10,8 @@ import ZTransform from './pages/ZTransform';
 import CommunicationHome from './pages/CommunicationHome';
 import CommunicationLab from './pages/CommunicationLab';
 import Playground from './pages/Playground';
+import AntennaHome from './pages/AntennaHome';
+import AntennaLab from './pages/AntennaLab';
 
 function App() {
   return (
@@ -23,6 +25,8 @@ function App() {
         <Route path="ztransform" element={<ZTransform />} />
         <Route path="communication" element={<CommunicationHome />} />
         <Route path="communication/lab" element={<CommunicationLab />} />
+        <Route path="antenna" element={<AntennaHome />} />
+        <Route path="antenna/lab" element={<AntennaLab />} />
         <Route path="playground" element={<Playground />} />
       </Route>
     </Routes>

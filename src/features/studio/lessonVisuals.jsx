@@ -1,5 +1,6 @@
 import React from 'react';
 import { lessonSignalSamples } from './lessonMath.js';
+import { AntennaLessonVisual } from '../antenna/antennaLessonVisuals.jsx';
 
 const wavePath = (frequency = 2, amplitude = 1, phase = 0, square = false) => Array.from({ length: 81 }, (_, index) => {
   const x = (index / 80) * 640;
@@ -21,6 +22,7 @@ function Grid() {
 
 export function LessonVisual({ visual }) {
   const kind = visual.kind;
+  if (kind.startsWith('ant-')) return <AntennaLessonVisual visual={visual} />;
   if (kind === 'blocks') {
     const names = ['Source', 'Transmit', 'Channel', 'Receive', 'Meaning'];
     return <div className="lesson-block-chain">{names.map((name, index) => <React.Fragment key={name}><div className={index === visual.active ? 'is-active' : ''}><span>0{index + 1}</span><strong>{name}</strong></div>{index < names.length - 1 && <i>→</i>}</React.Fragment>)}</div>;

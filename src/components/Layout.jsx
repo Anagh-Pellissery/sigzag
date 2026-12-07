@@ -10,6 +10,7 @@ const Layout = () => {
           <NavLink to="/" end className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Home</NavLink>
           <a href="/#signals" className="nav-link">Signals &amp; Systems</a>
           <NavLink to="/communication" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Communication</NavLink>
+          <NavLink to="/antenna" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Antennas</NavLink>
           <NavLink to="/playground" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Playground</NavLink>
         </div>
         <Link className="nav-cta" to="/playground">Create a signal <span>↗</span></Link>

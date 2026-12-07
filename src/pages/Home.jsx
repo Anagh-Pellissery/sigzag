@@ -48,7 +48,7 @@ const Home = () => {
       <section className="home-hero page-shell">
         <span className="section-kicker">Interactive engineering lab</span>
         <h1>Don’t just solve signals.<br /><span>See them think.</span></h1>
-        <p>Play with the mathematics behind signals, systems, and communication—then watch every parameter change become visible.</p>
+        <p>Play with the mathematics behind signals, systems, communication, and antennas—then watch every parameter change become visible.</p>
         <div className="hero-actions">
           <a className="primary-action" href="#subjects">Explore subjects <span>↓</span></a>
           <Link className="text-action" to="/playground">Create your own signal →</Link>
@@ -57,8 +57,8 @@ const Home = () => {
 
       <section className="subject-section page-shell" id="subjects">
         <div className="section-heading-row">
-          <div><span className="section-kicker">Choose a subject</span><h2>Two ways to understand a signal</h2></div>
-          <p>Study how signals behave, then discover how they carry information.</p>
+          <div><span className="section-kicker">Choose a subject</span><h2>Three subjects, one visual lab</h2></div>
+          <p>Study how signals behave, how they carry information, and how an antenna sends them into space.</p>
         </div>
         <div className="subject-grid">
           <a className="subject-card glass-panel signal-subject" href="#signals">
@@ -75,8 +75,15 @@ const Home = () => {
             <p>Modulation, sidebands, sampling, and noise—built as a guided beginner journey.</p>
             <span className="subject-link">Begin the new path →</span>
           </Link>
-          <Link className="subject-card glass-panel playground-subject" to="/playground">
+          <Link className="subject-card glass-panel antenna-subject" to="/antenna">
             <span className="subject-index">03</span>
+            <div className="subject-symbol">⟟</div>
+            <h3>Antenna Design</h3>
+            <p>Patterns, S11, patch design, cavity modes, feed networks, arrays, and polarization, from first principles.</p>
+            <span className="subject-link">Start the antenna path →</span>
+          </Link>
+          <Link className="subject-card glass-panel playground-subject" to="/playground">
+            <span className="subject-index">04</span>
             <div className="subject-symbol">ƒ</div>
             <h3>Signal Playground</h3>
             <p>Choose a preset, connect visual operations, or write a safe formula and compare every transformation.</p>
