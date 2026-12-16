@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Line, Sphere, Text } from '@react-three/drei';
+import { sceneFont } from '../features/studio/sceneFont.js';
 import * as THREE from 'three';
 import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
@@ -100,7 +101,7 @@ const FourierVisualizer = ({ windingFreq, signalType, amplitude, frequency }) =>
       <Sphere position={centerOfMass} args={[0.07, 16, 16]}>
         <meshBasicMaterial color="#00f0ff" />
       </Sphere>
-      <Text position={[centerOfMass.x, centerOfMass.y + 0.25, 0]} fontSize={0.22} color="#00f0ff">
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[centerOfMass.x, centerOfMass.y + 0.25, 0]} fontSize={0.22} color="#00f0ff">
         Center of Mass ({centerOfMass.length().toFixed(2)})
       </Text>
 
@@ -111,16 +112,16 @@ const FourierVisualizer = ({ windingFreq, signalType, amplitude, frequency }) =>
       <Line points={[new THREE.Vector3(-2, 0, 0), new THREE.Vector3(2, 0, 0)]} color="#555555" />
       <Line points={[new THREE.Vector3(0, -2, 0), new THREE.Vector3(0, 2, 0)]} color="#555555" />
       <Line points={[new THREE.Vector3(0, 0, -3), new THREE.Vector3(0, 0, 0)]} color="#555555" />
-      <Text position={[2.2, 0, 0]} fontSize={0.2} color="#aaa">Re</Text>
-      <Text position={[0, 2.2, 0]} fontSize={0.2} color="#aaa">Im</Text>
-      <Text position={[0, 0, -3.2]} fontSize={0.2} color="#aaa">Time (t)</Text>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[2.2, 0, 0]} fontSize={0.2} color="#aaa">Re</Text>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 2.2, 0]} fontSize={0.2} color="#aaa">Im</Text>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 0, -3.2]} fontSize={0.2} color="#aaa">Time (t)</Text>
 
       {/* Frequency Spectrum Graph |X(f)| at the bottom */}
       <group position={[0, -0.5, 0]}>
         <Line points={spectrumPoints} color="#00ff88" lineWidth={3} />
         <Line points={[new THREE.Vector3(-3, -2.2, 0.5), new THREE.Vector3(3, -2.2, 0.5)]} color="#888888" />
-        <Text position={[3.4, -2.2, 0.5]} fontSize={0.2} color="#00ff88">f (Hz)</Text>
-        <Text position={[-3, -1.8, 0.5]} fontSize={0.2} color="#00ff88">Spectrum |X(f)|</Text>
+        <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[3.4, -2.2, 0.5]} fontSize={0.2} color="#00ff88">f (Hz)</Text>
+        <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[-3, -1.8, 0.5]} fontSize={0.2} color="#00ff88">Spectrum |X(f)|</Text>
 
         {/* Current Winding Frequency Marker on Spectrum */}
         <Sphere position={activeSpectrumPos} args={[0.08, 16, 16]}>

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Line, Text } from '@react-three/drei';
+import { sceneFont } from '../features/studio/sceneFont.js';
 import * as THREE from 'three';
 import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
@@ -87,11 +88,11 @@ const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, len
       
       {/* Signal F (Static - Cyan) */}
       <Line points={pointsF} color="#00f0ff" lineWidth={3} />
-      <Text position={[4, 1.6, 0]} color="#00f0ff" fontSize={0.35}>f(τ)</Text>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[-5, 1.6, 0]} color="#00f0ff" fontSize={0.35}>f(τ)</Text>
 
       {/* Signal G (Moving/Shifted - Red) */}
       <Line points={pointsG} color="#ff003c" lineWidth={3} />
-      <Text position={[Math.min(4.5, offset + 1.2), 1.6, 0.1]} color="#ff003c" fontSize={0.35}>g(t - τ)</Text>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[Math.min(4.5, offset + 1.2), 1.6, 0.1]} color="#ff003c" fontSize={0.35}>g(t - τ)</Text>
 
       {/* Shaded Overlap Area f(tau) * g(t - tau) in Yellow */}
       <mesh geometry={productShapeGeom} position={[0, 0, 0.15]}>
@@ -103,7 +104,7 @@ const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, len
       <group position={[0, -3.2, 0]}>
         <gridHelper args={[20, 20, 0x00ff88, 0x222222]} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.1]} />
         <Line points={pointsConv} color="#00ff88" lineWidth={4} />
-        <Text position={[4, 1.6, 0]} color="#00ff88" fontSize={0.35}>(f * g)(t)</Text>
+        <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[-5, 1.6, 0]} color="#00ff88" fontSize={0.35}>(f * g)(t)</Text>
 
         {/* Current Time Shift t Marker */}
         <Line 
@@ -115,7 +116,7 @@ const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, len
           <sphereGeometry args={[0.08, 16, 16]} />
           <meshBasicMaterial color="#ffea00" />
         </mesh>
-        <Text position={[offset, currentConvVal + 0.35, 0.1]} color="#ffea00" fontSize={0.3}>
+        <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[offset, currentConvVal + 0.35, 0.1]} color="#ffea00" fontSize={0.3}>
           t = {offset.toFixed(2)}
         </Text>
       </group>

@@ -24,7 +24,6 @@ const Plot = ({
     <div className="signal-plot">
       <div className="plot-heading">
         <span>{title}</span>
-        <span className="plot-live"><i /> live signal</span>
       </div>
       <svg viewBox={`0 0 ${width} ${plotHeight}`} role="img" aria-labelledby={titleId} aria-describedby={description ? `${titleId}-description` : undefined} preserveAspectRatio="none">
         <title id={titleId}>{title}</title>

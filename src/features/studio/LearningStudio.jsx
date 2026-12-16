@@ -7,9 +7,9 @@ import UnderstandDrawer from './UnderstandDrawer.jsx';
 import { topics } from './topicCatalog.js';
 
 const subjects = {
-  signals: { home: '/#signals', label: 'Signals & Systems', end: { to: '/playground', label: 'Open Playground' } },
-  communication: { home: '/communication', label: 'Communication path', end: { to: '/playground', label: 'Open Playground' } },
-  antenna: { home: '/antenna', label: 'Antenna Design', end: { to: '/antenna', label: 'Back to the antenna path' } },
+  signals: { home: '/#signals', label: 'Signals & Systems', kicker: 'Signals & Systems', end: { to: '/playground', label: 'Open Playground' } },
+  communication: { home: '/communication', label: 'Communication path', kicker: 'Principles of Communication', end: { to: '/playground', label: 'Open Playground' } },
+  antenna: { home: '/antenna', label: 'Antenna Design', kicker: 'Antenna Design', end: { to: '/antenna', label: 'Back to the antenna path' } },
 };
 
 export default function LearningStudio({ topic, simulation }) {
@@ -36,7 +36,7 @@ export default function LearningStudio({ topic, simulation }) {
       <header className="studio-header page-shell">
         <Link className="lab-back" to={subject.home}>← <span>{subject.label}</span></Link>
         <div className="studio-title-row">
-          <div><span className="section-kicker">Unified Learning Studio</span><h1>{topic.title}</h1><p>{topic.summary}</p></div>
+          <div><span className="section-kicker">{subject.kicker}</span><h1>{topic.title}</h1><p>{topic.summary}</p></div>
           <span className="studio-progress">{String(index + 1).padStart(2, '0')} / {String(subjectTopics.length).padStart(2, '0')}</span>
         </div>
         <nav className="chapter-tabs" aria-label={`${subject.label} topics`}>

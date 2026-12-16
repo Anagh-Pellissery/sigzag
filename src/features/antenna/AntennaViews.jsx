@@ -6,7 +6,7 @@ const percent = (value, [min, max]) => ((value - min) / (max - min)) * 100;
 const clampTo = (value, [min, max]) => Math.min(max, Math.max(min, value));
 
 // A Cartesian plot with real axis ticks. Tick labels are HTML so they stay readable at any width.
-export function AntennaPlot({ title, badge = 'live model', series, range, xTicks = [], yTicks = [], xUnit = '', yUnit = '', bands = [], thresholds = [], markers = [], height = 260, description }) {
+export function AntennaPlot({ title, badge = null, series, range, xTicks = [], yTicks = [], xUnit = '', yUnit = '', bands = [], thresholds = [], markers = [], height = 260, description }) {
   const titleId = useId();
   const width = 800;
   const drawn = series.map((item) => ({ ...item, points: item.points.map(([x, y]) => [x, Number.isFinite(y) ? clampTo(y, range.y) : y]) }));
@@ -15,7 +15,7 @@ export function AntennaPlot({ title, badge = 'live model', series, range, xTicks
 
   return (
     <div className="signal-plot ant-plot">
-      <div className="plot-heading"><span>{title}</span><span className="plot-live"><i /> {badge}</span></div>
+      <div className="plot-heading"><span>{title}</span>{badge && <span className="plot-badge">{badge}</span>}</div>
       <div className="ant-plot-frame">
         <div className="ant-plot-yticks" aria-hidden="true">
           {yTicks.map((tick) => <span key={tick} style={{ top: `${100 - percent(tick, range.y)}%` }}>{tick}</span>)}
@@ -54,7 +54,7 @@ export function AntennaPlot({ title, badge = 'live model', series, range, xTicks
 }
 
 // Polar pattern plot. `half` shows −90°…+90° around broadside; otherwise the full circle.
-export function PolarPlot({ title, badge = 'live pattern', traces, scale = 'db', floorDb = -30, half = false, rays = [], description }) {
+export function PolarPlot({ title, badge = null, traces, scale = 'db', floorDb = -30, half = false, rays = [], description }) {
   const titleId = useId();
   const size = { width: 520, height: half ? 318 : 520 };
   const cx = 260;
@@ -68,7 +68,7 @@ export function PolarPlot({ title, badge = 'live pattern', traces, scale = 'db',
 
   return (
     <div className="signal-plot ant-polar">
-      <div className="plot-heading"><span>{title}</span><span className="plot-live"><i /> {badge}</span></div>
+      <div className="plot-heading"><span>{title}</span>{badge && <span className="plot-badge">{badge}</span>}</div>
       <svg viewBox={`0 0 ${size.width} ${size.height}`} role="img" aria-labelledby={titleId} aria-describedby={description ? `${titleId}-d` : undefined}>
         <title id={titleId}>{title}</title>
         {description && <desc id={`${titleId}-d`}>{description}</desc>}

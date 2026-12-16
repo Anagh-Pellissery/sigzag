@@ -3,49 +3,39 @@ import assert from 'node:assert/strict';
 
 import { createPlaygroundState, playgroundReducer } from './playgroundReducer.js';
 
-test('selecting a preset synchronizes formula and visual blocks', () => {
+test('selecting a preset synchronizes the formula and the wave builder', () => {
   const state = playgroundReducer(createPlaygroundState(), {
     type: 'selectPreset',
     preset: { type: 'gaussian', amplitude: 1.5, center: 0, sigma: 0.5 },
   });
   assert.match(state.formula, /gaussian/);
-  assert.equal(state.blocksAvailable, true);
+  assert.equal(state.recipeInSync, true);
+  assert.equal(state.recipe.layers[0].shape, 'gaussian');
   assert.equal(state.preset.type, 'gaussian');
   assert.deepEqual(state.ast, state.lastValidAst);
 });
 
-test('supported formula synchronizes blocks while unsupported formula explains why', () => {
-  const supported = playgroundReducer(createPlaygroundState(), { type: 'setFormula', value: 'sin(2 * pi * t) + 0.5' });
-  assert.equal(supported.error, null);
-  assert.equal(supported.blocksAvailable, true);
-
-  const unsupported = playgroundReducer(supported, { type: 'setFormula', value: 'sqrt(abs(t))' });
-  assert.equal(unsupported.error, null);
-  assert.equal(unsupported.blocksAvailable, false);
-  assert.match(unsupported.blockReason, /sqrt/i);
+test('a hand-typed formula marks the wave builder out of sync but keeps the last recipe', () => {
+  const start = createPlaygroundState();
+  const typed = playgroundReducer(start, { type: 'setFormula', value: 'sqrt(abs(t))' });
+  assert.equal(typed.error, null);
+  assert.equal(typed.recipeInSync, false);
+  assert.deepEqual(typed.recipe, start.recipe);
+  const back = playgroundReducer(typed, { type: 'setRecipe' });
+  assert.equal(back.recipeInSync, true);
+  assert.match(back.formula, /sin/);
 });
 
-test('visual block edits synchronize the formula and active AST', () => {
-  const blocks = {
-    type: 'add',
-    left: { type: 'preset', preset: { type: 'sine', frequency: 2 } },
-    right: { type: 'constant', value: 0.25 },
-  };
-  const state = playgroundReducer(createPlaygroundState(), { type: 'setBlocks', blocks });
-  assert.equal(state.blocksAvailable, true);
-  assert.match(state.formula, /sin/);
-  assert.match(state.formula, /0\.25/);
-  assert.deepEqual(state.ast, state.lastValidAst);
-});
-
-test('block wrapping preserves the current tree and keeps Blocks mode active', () => {
-  let state = playgroundReducer(createPlaygroundState(), { type: 'setFormula', value: '2 * cos(2 * pi * 3 * t)' });
-  const original = state.blocks;
-  state = playgroundReducer(state, { type: 'wrapBlocks', wrapper: 'add' });
+test('editing waves updates the formula, the active signal, and the preset highlight', () => {
+  const start = createPlaygroundState();
+  const recipe = { ...start.recipe, layers: [...start.recipe.layers, { id: 'wave-2', shape: 'sine', amplitude: 0.25, frequency: 7, width: 0.5, delay: 0 }] };
+  const state = playgroundReducer(start, { type: 'setRecipe', recipe });
   assert.equal(state.editorMode, 'blocks');
-  assert.deepEqual(state.blocks.left, original);
-  state = playgroundReducer(state, { type: 'wrapBlocks', wrapper: 'multiply' });
-  assert.deepEqual(state.blocks.left.left, original);
+  assert.match(state.formula, /0\.25 \* sin\(2 \* pi \* 7 \* t\)/);
+  assert.equal(state.preset, null, 'two waves are no longer a single preset');
+  assert.deepEqual(state.ast, state.lastValidAst);
+  const single = playgroundReducer(state, { type: 'setRecipe', recipe: start.recipe });
+  assert.equal(single.preset.type, 'sine');
 });
 
 test('invalid formula preserves the last valid signal and announces one located error', () => {

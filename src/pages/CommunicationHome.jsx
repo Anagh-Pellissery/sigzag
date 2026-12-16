@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { communicationChapters } from '../features/communication/chapters';
+import { CommunicationFigure } from '../components/HeroFigures.jsx';
 
 const chain = [
   { label: 'Message', detail: 'voice · image · data' },
@@ -17,28 +18,16 @@ const CommunicationHome = () => (
         <span className="section-kicker">Principles of Communication</span>
         <h1>See how information <span>travels.</span></h1>
         <p>
-          Move beyond memorized formulas. Shape carriers, reveal sidebands, add noise,
-          and sample signals until every idea becomes something you can see.
+          Five chapters that follow one message from source to receiver. Shape a carrier,
+          read its sidebands, add noise, and sample it, with a simulator for every step.
         </p>
         <div className="hero-actions">
           <Link className="primary-action" to="/communication/lab?chapter=system">Start the guided lab <span>→</span></Link>
           <Link className="text-action" to="/playground">Open signal playground</Link>
-          <a className="text-action" href="#chapters">Browse chapters</a>
         </div>
       </div>
 
-      <div className="transmission-orbit glass-panel" aria-label="Animated communication system overview">
-        <div className="orbit-grid" />
-        <div className="orbit-wave orbit-wave-one" />
-        <div className="orbit-wave orbit-wave-two" />
-        <div className="orbit-core">
-          <span>m(t)</span>
-          <strong>message</strong>
-        </div>
-        <div className="orbit-chip chip-top">modulate</div>
-        <div className="orbit-chip chip-right">transmit</div>
-        <div className="orbit-chip chip-bottom">detect</div>
-      </div>
+      <CommunicationFigure />
     </section>
 
     <section className="signal-chain-section" aria-labelledby="chain-heading">
@@ -80,7 +69,7 @@ const CommunicationHome = () => (
           >
             <div className="chapter-card-top">
               <span className="chapter-number">{chapter.number}</span>
-              <span className="chapter-arrow">↗</span>
+              <span className="chapter-arrow" aria-hidden="true">→</span>
             </div>
             <span className="chapter-eyebrow">{chapter.eyebrow}</span>
             <h3>{chapter.title}</h3>

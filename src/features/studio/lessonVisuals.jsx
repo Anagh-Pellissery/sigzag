@@ -2,9 +2,9 @@ import React from 'react';
 import { lessonSignalSamples } from './lessonMath.js';
 import { AntennaLessonVisual } from '../antenna/antennaLessonVisuals.jsx';
 
-const wavePath = (frequency = 2, amplitude = 1, phase = 0, square = false) => Array.from({ length: 81 }, (_, index) => {
-  const x = (index / 80) * 640;
-  const angle = (index / 80) * Math.PI * 4 * frequency + phase;
+const wavePath = (frequency = 2, amplitude = 1, phase = 0, square = false) => Array.from({ length: 321 }, (_, index) => {
+  const x = (index / 320) * 640;
+  const angle = (index / 320) * Math.PI * 4 * frequency + phase;
   const raw = square ? Math.sign(Math.sin(angle)) : Math.sin(angle);
   const y = 150 - raw * 70 * amplitude;
   return `${index ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`;

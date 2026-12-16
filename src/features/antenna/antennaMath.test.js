@@ -124,6 +124,13 @@ test('dipole and patch directivities match textbook values', () => {
   near(directivity('isotropic').dbi, 0, 0.001);
   const patch = directivity('patch', { lengthWavelengths: 0.29, widthWavelengths: 0.33 }).dbi;
   assert.ok(patch > 5.5 && patch < 8, `patch directivity ${patch}`);
+  const reference = { lengthWavelengths: 0.244, widthWavelengths: 0.333, er: 3.5, heightWavelengths: 0.0475 };
+  const eCut = patternCut('patch', 'E', reference);
+  const hCut = patternCut('patch', 'H', reference);
+  near(eCut[0][1], 1, 1e-9, 'patch peak at broadside');
+  assert.ok(eCut[89][1] < 0.01 && hCut[89][1] < 0.01, 'patch fields vanish along the ground plane');
+  assert.ok(eCut.slice(91, 270).every(([, value]) => value === 0), 'no radiation below an infinite ground plane');
+  assert.ok(circularBeamwidth(eCut) > circularBeamwidth(hCut), 'E-plane beam is broader than the H-plane beam');
   const cut = patternCut('dipole', 'E', { lengthWavelengths: 0.5 });
   near(cut[90][1], 1, 1e-9, 'peak broadside to the wire');
   near(cut[0][1], 0, 1e-9, 'null along the wire');

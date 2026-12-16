@@ -12,6 +12,7 @@ import CommunicationLab from './pages/CommunicationLab';
 import Playground from './pages/Playground';
 import AntennaHome from './pages/AntennaHome';
 import AntennaLab from './pages/AntennaLab';
+import NotFound from './pages/NotFound';
 
 function App() {
   return (
@@ -28,6 +29,7 @@ function App() {
         <Route path="antenna" element={<AntennaHome />} />
         <Route path="antenna/lab" element={<AntennaLab />} />
         <Route path="playground" element={<Playground />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

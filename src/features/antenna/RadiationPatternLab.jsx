@@ -7,7 +7,7 @@ import { circularBeamwidth, directivity, patchDesign, patternCut } from './anten
 const sources = {
   isotropic: { label: 'Isotropic', description: 'The ideal reference: the same power in every direction. No real antenna does this, but every gain figure in dBi is measured against it.' },
   dipole: { label: 'Dipole', description: 'A straight wire fed at its centre. It radiates best at right angles to the wire and nothing along it, so its 3D pattern is a doughnut.' },
-  patch: { label: 'Patch', description: 'A metal rectangle over a ground plane. The ground blocks the lower half-space, so all the power goes into one broad lobe pointing straight up.' },
+  patch: { label: 'Patch', description: 'A metal rectangle on a thin dielectric over a ground plane. The ground blocks the lower half-space, so the power forms one broad lobe pointing straight up that fades to nothing along the ground. (The model assumes an infinite ground plane; a real board also leaks a small back lobe.)' },
 };
 
 const referencePatch = patchDesign({ frequencyGHz: 9.5, er: 3.5, height: 1.5 });
@@ -33,7 +33,7 @@ const RadiationPatternLab = () => {
 
   const params = useMemo(() => (source === 'dipole'
     ? { lengthWavelengths: dipoleLength }
-    : { lengthWavelengths: referencePatch.effectiveLength / referencePatch.lambda0, widthWavelengths: patchWidth }), [source, dipoleLength, patchWidth]);
+    : { lengthWavelengths: referencePatch.length / referencePatch.lambda0, widthWavelengths: patchWidth, er: 3.5, heightWavelengths: 1.5 / referencePatch.lambda0 }), [source, dipoleLength, patchWidth]);
 
   const { cut, gain, beam, lobes } = useMemo(() => {
     const samples = patternCut(source, plane, params);

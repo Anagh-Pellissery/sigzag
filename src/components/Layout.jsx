@@ -13,7 +13,7 @@ const Layout = () => {
           <NavLink to="/antenna" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Antennas</NavLink>
           <NavLink to="/playground" className={({isActive}) => isActive ? "nav-link active" : "nav-link"}>Playground</NavLink>
         </div>
-        <Link className="nav-cta" to="/playground">Create a signal <span>↗</span></Link>
+        <Link className="nav-cta" to="/playground">Open Playground</Link>
       </nav>
       <main className="main-content">
         <Outlet />

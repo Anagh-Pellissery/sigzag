@@ -1,5 +1,6 @@
 import { parseSignalExpression, SignalSyntaxError } from './parser.js';
-import { astToBlocks, blocksToAst, presetToAst } from './signalModels.js';
+import { presetToAst } from './signalModels.js';
+import { createRecipe, presetFromRecipe, recipeFromPreset, recipeToAst } from './signalRecipe.js';
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -27,29 +28,30 @@ function astToFormula(ast, parentPrecedence = 0) {
 }
 
 function synchronizedState(ast, formula, preset = null) {
-  const blockResult = astToBlocks(ast);
-  return {
-    ast,
-    lastValidAst: ast,
-    formula,
-    preset,
-    blocks: blockResult.ok ? blockResult.blocks : null,
-    blocksAvailable: blockResult.ok,
-    blockReason: blockResult.ok ? '' : blockResult.reason,
-    error: null,
-  };
+  return { ast, lastValidAst: ast, formula, preset, error: null };
+}
+
+// Blocks mirror the signal only when it was made from a preset or the blocks themselves.
+function recipeState(state, preset) {
+  const recipe = recipeFromPreset(preset);
+  return recipe ? { recipe, recipeInSync: true } : { recipe: state?.recipe ?? createRecipe(), recipeInSync: false };
 }
 
 export function createPlaygroundState(starter = {}) {
   const normalizedStarter = {
     preset: clone(starter.preset ?? { type: 'sine', amplitude: 1, frequency: 1, phase: 0 }),
-    operations: (starter.operations ?? []).map(normalizeOperation),
+    operations: (starter.operations ?? []).map((operation, index) => {
+      const normalized = normalizeOperation(operation);
+      normalized.id ??= `operation-${index + 1}`;
+      return normalized;
+    }),
     domain: clone(starter.domain ?? [-1, 1]),
     resolution: starter.resolution ?? 512,
   };
   const ast = presetToAst(normalizedStarter.preset);
   return {
     ...synchronizedState(ast, astToFormula(ast), normalizedStarter.preset),
+    ...recipeState(null, normalizedStarter.preset),
     editorMode: 'preset',
     operations: normalizedStarter.operations,
     domain: normalizedStarter.domain,
@@ -65,12 +67,12 @@ export function playgroundReducer(state, action) {
     case 'selectPreset': {
       const preset = clone(action.preset);
       const ast = presetToAst(preset);
-      return { ...state, ...synchronizedState(ast, astToFormula(ast), preset), editorMode: action.mode ?? 'preset' };
+      return { ...state, ...synchronizedState(ast, astToFormula(ast), preset), ...recipeState(state, preset), editorMode: action.mode ?? 'preset' };
     }
     case 'setFormula': {
       try {
         const ast = parseSignalExpression(action.value);
-        return { ...state, ...synchronizedState(ast, action.value), editorMode: 'formula' };
+        return { ...state, ...synchronizedState(ast, action.value), recipeInSync: false, editorMode: 'formula' };
       } catch (error) {
         if (!(error instanceof SignalSyntaxError)) throw error;
         return {
@@ -87,32 +89,11 @@ export function playgroundReducer(state, action) {
         };
       }
     }
-    case 'setBlocks': {
-      const ast = blocksToAst(action.blocks);
-      return {
-        ...state,
-        ...synchronizedState(ast, astToFormula(ast)),
-        blocks: clone(action.blocks),
-        blocksAvailable: true,
-        blockReason: '',
-        editorMode: 'blocks',
-      };
-    }
-    case 'wrapBlocks': {
-      if (!state.blocks) return state;
-      const signal = clone(state.blocks);
-      const wrappers = {
-        add: { type: 'add', left: signal, right: { type: 'constant', value: 0.5 } },
-        multiply: { type: 'multiply', left: signal, right: { type: 'constant', value: 0.5 } },
-        scale: { type: 'scale', factor: 1.5, signal },
-        timeShift: { type: 'timeShift', amount: 0.25, signal },
-        timeScale: { type: 'timeScale', factor: 1.5, signal },
-        gate: { type: 'gate', width: 1, signal },
-      };
-      const blocks = wrappers[action.wrapper];
-      if (!blocks) return state;
-      const ast = blocksToAst(blocks);
-      return { ...state, ...synchronizedState(ast, astToFormula(ast)), blocks, blocksAvailable: true, blockReason: '', editorMode: 'blocks' };
+    case 'setRecipe': {
+      const recipe = clone(action.recipe ?? state.recipe);
+      if (!recipe?.layers?.length) return state;
+      const ast = recipeToAst(recipe);
+      return { ...state, ...synchronizedState(ast, astToFormula(ast), presetFromRecipe(recipe)), recipe, recipeInSync: true, editorMode: 'blocks' };
     }
     case 'addOperation': {
       const operation = normalizeOperation(action.operation);
@@ -165,6 +146,13 @@ export function playgroundReducer(state, action) {
     case 'removeOperation': return { ...state, operations: state.operations.filter((operation) => operation.id !== action.id) };
     case 'setDomain': return { ...state, domain: action.domain };
     case 'setResolution': return { ...state, resolution: action.resolution };
+    case 'loadExperiment': {
+      const { experiment } = action;
+      if (!experiment) return state;
+      const next = createPlaygroundState({ preset: experiment.preset, operations: experiment.operations, domain: state.domain, resolution: state.resolution });
+      return { ...next, starter: state.starter, experimentId: experiment.id };
+    }
+    case 'clearExperiment': return { ...state, experimentId: null };
     case 'reset': return createPlaygroundState(state.starter);
     default: return state;
   }

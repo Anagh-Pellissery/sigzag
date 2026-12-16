@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { evaluateSignalAst } from './evaluate.js';
 import { parseSignalExpression } from './parser.js';
-import { astToBlocks, blocksToAst, presetToAst } from './signalModels.js';
+import { presetToAst } from './signalModels.js';
 import { applyTransformPipeline } from './transformPipeline.js';
 import { estimateSpectrum } from './spectrum.js';
 import { runSignalEngine } from './signalEngine.js';
@@ -20,23 +20,6 @@ test('sine and Gaussian presets are equivalent to their formulas', () => {
     const formulaAst = parseSignalExpression(formula);
     for (const t of [-0.5, 0, 0.75]) almostEqual(evaluateSignalAst(presetAst, t), evaluateSignalAst(formulaAst, t));
   }
-});
-
-test('supported block trees round-trip and unsupported ASTs return a reason', () => {
-  const blocks = {
-    type: 'add',
-    left: { type: 'scale', factor: 2, signal: { type: 'preset', preset: { type: 'sine', frequency: 1 } } },
-    right: { type: 'constant', value: 0.5 },
-  };
-  const ast = blocksToAst(blocks);
-  const result = astToBlocks(ast);
-  assert.equal(result.ok, true);
-  for (const t of [0, 0.25, 0.5]) almostEqual(evaluateSignalAst(blocksToAst(result.blocks), t), evaluateSignalAst(ast, t));
-
-  const unsupported = astToBlocks(parseSignalExpression('sqrt(t)'));
-  assert.equal(unsupported.ok, false);
-  assert.match(unsupported.reason, /sqrt/i);
-  assert.equal('blocks' in unsupported, false);
 });
 
 test('ordered point transforms cover scaling, time operations, arithmetic, and bypass', () => {

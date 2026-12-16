@@ -8,7 +8,7 @@ import { PolarizationFigure } from './PolarizationLab';
 import { GoalMap } from './OptimizerLab';
 
 const referencePatch = patchDesign({ frequencyGHz: 9.5, er: 3.5, height: 1.5 });
-const patchParams = { lengthWavelengths: referencePatch.effectiveLength / referencePatch.lambda0, widthWavelengths: referencePatch.width / referencePatch.lambda0 };
+const patchParams = { lengthWavelengths: referencePatch.length / referencePatch.lambda0, widthWavelengths: referencePatch.width / referencePatch.lambda0, er: 3.5, heightWavelengths: 1.5 / referencePatch.lambda0 };
 
 const Frame = ({ label, children }) => <svg className="lesson-svg ant-lesson" viewBox="0 0 640 300" role="img" aria-label={label}>{children}</svg>;
 

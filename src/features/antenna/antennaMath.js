@@ -281,16 +281,41 @@ export function dipoleField(theta, lengthWavelengths) {
 
 const sinc = (x) => (Math.abs(x) < 1e-8 ? 1 : Math.sin(x) / x);
 
+// Patch on an infinite grounded dielectric slab: electric-current (cavity) model.
+// The patch current J_x = cos(πx/L) over an L × W rectangle radiates through the substrate;
+// F1/F2 are the grounded-slab factors for a horizontal current (Bahl & Bhartia; Jackson & Alexopoulos).
+// Both fall to zero at grazing, giving the familiar broadside "apple" lobe and no power below the ground.
+function patchSlabFactors(theta, er, heightWavelengths) {
+  const cosTheta = Math.cos(theta);
+  const sinTheta = Math.sin(theta);
+  const n = Math.sqrt(Math.max(er - sinTheta * sinTheta, 1e-12));
+  const kh = 2 * Math.PI * heightWavelengths * n;
+  const cot = Math.cos(kh) / Math.sin(kh);
+  const f1 = (4 * cosTheta * cosTheta * n * n) / (n * n + (er * cosTheta * cot) ** 2);
+  const f2 = (4 * cosTheta * cosTheta) / (cosTheta * cosTheta + (n * cot) ** 2);
+  return { f1, f2 }; // squared magnitudes |F1|², |F2|²
+}
+
+export function patchIntensity(theta, phi, { lengthWavelengths = 0.29, widthWavelengths = 0.4, er = 3.5, heightWavelengths = 0.0475 } = {}) {
+  if (theta >= Math.PI / 2) return 0;
+  const sinTheta = Math.sin(theta);
+  const kx = 2 * Math.PI * sinTheta * Math.cos(phi);
+  const ky = 2 * Math.PI * sinTheta * Math.sin(phi);
+  // Fourier transform of the cosine current along the length (normalised to 1 at broadside).
+  const u = (kx * lengthWavelengths) / Math.PI;
+  const denominator = 1 - u * u;
+  const along = Math.abs(denominator) < 1e-6 ? Math.PI / 4 : Math.cos((kx * lengthWavelengths) / 2) / denominator;
+  const across = sinc((ky * widthWavelengths) / 2);
+  const { f1, f2 } = patchSlabFactors(theta, er, heightWavelengths);
+  const shape = (along * across) ** 2;
+  return shape * (Math.cos(phi) ** 2 * f1 + Math.sin(phi) ** 2 * f2);
+}
+
 // Radiated power density (not normalised). z is the dipole axis, or the patch broadside direction.
 export function radiationIntensity(type, theta, phi, params = {}) {
   if (type === 'isotropic') return 1;
   if (type === 'dipole') return dipoleField(theta, params.lengthWavelengths ?? 0.5) ** 2;
-  if (theta > Math.PI / 2) return 0;
-  const kLength = Math.PI * (params.lengthWavelengths ?? 0.3);
-  const kWidth = Math.PI * (params.widthWavelengths ?? 0.4);
-  const sinTheta = Math.sin(theta);
-  const shape = Math.cos(kLength * sinTheta * Math.cos(phi)) * sinc(kWidth * sinTheta * Math.sin(phi));
-  return shape * shape * (Math.cos(phi) ** 2 + (Math.cos(theta) * Math.sin(phi)) ** 2);
+  return patchIntensity(theta, phi, params);
 }
 
 export function directivity(type, params = {}) {

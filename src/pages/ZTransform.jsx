@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text, Ring } from '@react-three/drei';
+import { sceneFont } from '../features/studio/sceneFont.js';
 import * as THREE from 'three';
 import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
@@ -94,7 +95,7 @@ const ZPoleMarker = ({ position, label }) => (
       <boxGeometry args={[0.4, 0.08, 0.08]} />
       <meshStandardMaterial color="#ff003c" emissive="#ff003c" emissiveIntensity={0.5} />
     </mesh>
-    <Text position={[0, 0.4, 0]} fontSize={0.3} color="#ff003c">
+    <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 0.4, 0]} fontSize={0.3} color="#ff003c">
       {label}
     </Text>
   </group>
@@ -106,7 +107,7 @@ const ZZeroMarker = ({ position, label }) => (
       <torusGeometry args={[0.2, 0.04, 16, 32]} />
       <meshStandardMaterial color="#00f0ff" emissive="#00f0ff" emissiveIntensity={0.5} />
     </mesh>
-    <Text position={[0, 0.4, 0]} fontSize={0.3} color="#00f0ff">
+    <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 0.4, 0]} fontSize={0.3} color="#00f0ff">
       {label}
     </Text>
   </group>
@@ -127,7 +128,7 @@ const ZTransformVisualizer = ({ poles, zeros, showSurface }) => {
           <meshBasicMaterial color="#00ff88" side={THREE.DoubleSide} />
         </Ring>
       </group>
-      <Text position={[1.2, 0.2, 1.2]} fontSize={0.35} color="#00ff88">
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[1.2, 0.2, 1.2]} fontSize={0.35} color="#00ff88">
         Unit Circle (|z| = 1 - DTFT)
       </Text>
 
@@ -140,8 +141,8 @@ const ZTransformVisualizer = ({ poles, zeros, showSurface }) => {
         <cylinderGeometry args={[0.02, 0.02, 8, 16]} />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
-      <Text position={[4.2, 0, 0]} fontSize={0.35} color="#ffffff">Re(z)</Text>
-      <Text position={[0, 0, -4.2]} fontSize={0.35} color="#ffffff">Im(z)</Text>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[4.2, 0, 0]} fontSize={0.35} color="#ffffff">Re(z)</Text>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 0, -4.2]} fontSize={0.35} color="#ffffff">Im(z)</Text>
 
       {/* Poles */}
       {poles.map((p, i) => (

@@ -1,4 +1,4 @@
-export function lessonSignalSamples(visual, count = 81) {
+export function lessonSignalSamples(visual, count = 321) {
   return Array.from({ length: Math.max(2, count) }, (_, index) => {
     const u = index / (Math.max(2, count) - 1);
     if (visual.kind === 'decay') return [u, Math.exp(-3 * u) * Math.sin(2 * Math.PI * 3 * u)];

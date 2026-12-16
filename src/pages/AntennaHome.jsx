@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { antennaChapters } from '../features/antenna/antennaTopics';
+import { AntennaFigure } from '../components/HeroFigures.jsx';
 
 const chain = [
   { label: 'Feed line', detail: 'carry power at 50 Ω' },
@@ -23,22 +24,10 @@ const AntennaHome = () => (
         <div className="hero-actions">
           <Link className="primary-action" to="/antenna/lab?chapter=radiation">Start the guided path <span>→</span></Link>
           <Link className="text-action" to="/antenna/lab?chapter=patch&mode=simulate">Open the patch designer</Link>
-          <a className="text-action" href="#chapters">Browse chapters</a>
         </div>
       </div>
 
-      <div className="transmission-orbit glass-panel" aria-label="Animated overview of a patch antenna radiating">
-        <div className="orbit-grid" />
-        <div className="orbit-wave orbit-wave-one" />
-        <div className="orbit-wave orbit-wave-two" />
-        <div className="orbit-core antenna-core">
-          <span>λ/2</span>
-          <strong>patch</strong>
-        </div>
-        <div className="orbit-chip chip-top">match</div>
-        <div className="orbit-chip chip-right">radiate</div>
-        <div className="orbit-chip chip-bottom">combine</div>
-      </div>
+      <AntennaFigure />
     </section>
 
     <section className="signal-chain-section" aria-labelledby="antenna-chain-heading">
@@ -69,14 +58,14 @@ const AntennaHome = () => (
           <span className="section-kicker">Guided path</span>
           <h2 id="antenna-chapters-heading">Nine chapters, one antenna</h2>
         </div>
-        <p>Built around a 9.5 GHz patch on polyimide. Each chapter answers the questions that come up while designing it.</p>
+        <p>All nine follow one design: a 9.5 GHz patch on a 1.5 mm, εr 3.5 substrate. Each chapter answers a question you hit while designing it.</p>
       </div>
       <div className="chapter-grid">
         {antennaChapters.map((chapter) => (
           <Link key={chapter.id} className={`chapter-card glass-panel accent-${chapter.accent}`} to={`/antenna/lab?chapter=${chapter.id}`}>
             <div className="chapter-card-top">
               <span className="chapter-number">{chapter.number}</span>
-              <span className="chapter-arrow">↗</span>
+              <span className="chapter-arrow" aria-hidden="true">→</span>
             </div>
             <span className="chapter-eyebrow">{chapter.eyebrow}</span>
             <h3>{chapter.title}</h3>

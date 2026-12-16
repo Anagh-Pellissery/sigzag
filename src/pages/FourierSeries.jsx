@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Line, Text } from '@react-three/drei';
+import { sceneFont } from '../features/studio/sceneFont.js';
 import * as THREE from 'three';
 import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
@@ -99,7 +100,7 @@ const FourierSeriesVisualizer = ({ harmonics, signalType, amplitude, frequency, 
       {/* Main Reconstructed Sum Wave at Z=0 */}
       <Line points={points} color="#00f0ff" lineWidth={4} />
 
-      <Text position={[4.5, 2, 0]} color="#00f0ff" fontSize={0.4}>
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 2.4, 0]} anchorX="center" color="#00f0ff" fontSize={0.4}>
         N = {harmonics} Harmonics
       </Text>
 
@@ -107,7 +108,7 @@ const FourierSeriesVisualizer = ({ harmonics, signalType, amplitude, frequency, 
       {viewMode === 'waterfall' && harmonicLines.map((h, i) => (
         <group key={`h-${h.k}`}>
           <Line points={h.points} color={i % 2 === 0 ? "#ff003c" : "#ffbf00"} lineWidth={2} />
-          <Text position={[-5.5, 0, h.zOffset]} fontSize={0.25} color="#aaa">
+          <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[-5.5, 0, h.zOffset]} fontSize={0.25} color="#aaa">
             k={h.k}
           </Text>
         </group>
@@ -154,7 +155,7 @@ export const FourierSeriesSimulation = () => {
   return (
     <>
       <div className="canvas-container">
-        <Canvas camera={{ position: [0, 2, 8], fov: 50 }}>
+        <Canvas camera={{ position: [0, 2, 9.5], fov: 50 }}>
           <color attach="background" args={['#050505']} />
           <ambientLight intensity={1} />
           <MouseRotationGroup>

@@ -49,13 +49,17 @@ function buildPattern(type, params, scale) {
   return geometry;
 }
 
-function Radiator({ type }) {
-  if (type === 'dipole') return <mesh><cylinderGeometry args={[0.025, 0.025, 1.3, 12]} /><meshBasicMaterial color="#ffffff" /></mesh>;
+function Radiator({ type, params }) {
+  if (type === 'dipole') return <mesh><cylinderGeometry args={[0.025, 0.025, Math.min(2.6, 2.6 * (params.lengthWavelengths ?? 0.5)), 12]} /><meshBasicMaterial color="#ffffff" /></mesh>;
   if (type === 'patch') {
+    // Drawn to scale: 2.2 scene units per free-space wavelength; length along x (E-plane), width across it.
+    const length = 2.2 * (params.lengthWavelengths ?? 0.29);
+    const width = 2.2 * (params.widthWavelengths ?? 0.4);
     return (
       <group>
-        <mesh position={[0, -0.03, 0]}><boxGeometry args={[1.5, 0.02, 1.5]} /><meshBasicMaterial color="#27303a" /></mesh>
-        <mesh><boxGeometry args={[0.62, 0.02, 0.8]} /><meshBasicMaterial color="#ffbf48" /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}><circleGeometry args={[2.4, 64]} /><meshBasicMaterial color="#1d2630" transparent opacity={0.55} side={THREE.DoubleSide} /></mesh>
+        <mesh><boxGeometry args={[length, 0.02, width]} /><meshBasicMaterial color="#ffbf48" /></mesh>
+        <mesh position={[-length / 2 + length * 0.18, 0.012, 0]}><sphereGeometry args={[0.03, 12, 12]} /><meshBasicMaterial color="#ffffff" /></mesh>
       </group>
     );
   }
@@ -75,11 +79,11 @@ export default function Pattern3D({ type, params, scale }) {
         <mesh geometry={geometry}>
           <meshBasicMaterial color="#ffffff" wireframe transparent opacity={0.07} />
         </mesh>
-        <Radiator type={type} />
+        <Radiator type={type} params={params} />
         <axesHelper args={[2.9]} />
         <OrbitControls enablePan={false} autoRotate autoRotateSpeed={0.9} minDistance={3} maxDistance={11} />
       </Canvas>
-      <span className="ant-canvas-hint">drag to rotate · scroll to zoom</span>
+      <span className="ant-canvas-hint">{type === 'patch' ? 'dark disc = ground plane · ' : ''}drag to rotate · scroll to zoom</span>
     </div>
   );
 }

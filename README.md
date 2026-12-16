@@ -47,11 +47,17 @@ Nine chapters follow one worked example: a 9.5 GHz microstrip patch on a 1.5 mm,
 - Polarization & Cross-Pol — `/antenna/lab?chapter=polarization`
 - Sweeps & Optimizers — `/antenna/lab?chapter=tuning`
 
-The antenna labs use closed-form textbook models (microstrip line equations, the transmission-line and cavity models of a patch, resonant-circuit S11, the uniform array factor). They show how each dimension changes the result; they do not replace a full-wave solver, and their numbers will differ from one.
+The antenna labs use closed-form textbook models (microstrip line equations, the transmission-line and cavity models of a patch, resonant-circuit S11, the uniform array factor). The patch radiation pattern uses the electric-current cavity model on an infinite grounded dielectric slab (Bahl & Bhartia; Jackson & Alexopoulos), so it includes εr and substrate height and falls to zero along the ground plane. They show how each dimension changes the result; they do not replace a full-wave solver, and their numbers will differ from one.
 
 ### Open signal workspace
 
-The full workspace is available at `/playground`. Start with a preset, use visual blocks, or enter a formula. Add, reorder, bypass, edit, and remove operations while input, output, spectrum, metrics, warnings, and observations update together.
+The full workspace is available at `/playground`. Start with one of six guided experiments (aliasing, AM over-modulation, noise filtering, quantization, operation order, mixing) or build your own: pick a preset, use visual blocks, or enter a formula, then add, reorder, bypass, edit, and remove processing steps.
+
+- **Wave builder:** build x(t) as wave 1 + wave 2 + … Each wave has a shape (sine, cosine, square, triangle, pulse, bump, sinc, step), height, frequency or width, and delay, with optional DC offset and window. Examples include building a square wave from odd harmonics and beats.
+- The control panel has a fixed width and scrolls on its own, so adding steps never moves the plots.
+- Each step shows its equation, a plain-language description, and what to notice.
+- Click any block in the chain diagram to compare the signal just before and just after that step, in time and frequency, with shared axes.
+- Sampling shows the live sample rate and Nyquist limit; readouts compare peak, RMS, and strongest frequency before → after.
 
 ## Safe formula language
 

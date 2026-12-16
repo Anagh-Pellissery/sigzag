@@ -16,7 +16,18 @@ function metricsFor(points) {
   };
 }
 
-export function runSignalEngine({ ast, domain = [-1, 1], resolution = 512, operations = [] }) {
+function dominantFrequency(spectrum) {
+  let best = null;
+  for (const bin of spectrum) {
+    if (bin.frequency <= 0) continue;
+    if (!best || bin.magnitude > best.magnitude) best = bin;
+  }
+  return best && best.magnitude > 0.02 ? best.frequency : null;
+}
+
+const toSafePoints = (points) => points.map(([x, value]) => safePoint(x, value));
+
+export function runSignalEngine({ ast, domain = [-1, 1], resolution = 512, operations = [], focusIndex = null }) {
   const warnings = [];
   const requested = Math.round(Number(resolution) || 512);
   const count = Math.max(2, Math.min(MAX_POINTS, requested));
@@ -59,11 +70,36 @@ export function runSignalEngine({ ast, domain = [-1, 1], resolution = 512, opera
   const inputMetrics = metricsFor(inputPoints);
   const outputMetrics = metricsFor(outputPoints);
   const activeCount = operations.filter((operation) => operation.enabled).length;
+  const inputSpan = Math.abs(end - start);
+  const inputRate = inputSpan > 1e-12 ? (count - 1) / inputSpan : 0;
+  const spectrum = sampleRate ? estimateSpectrum(outputPoints, sampleRate) : [];
+  const inputSpectrum = inputRate ? estimateSpectrum(inputPoints, inputRate) : [];
+
+  let focus = null;
+  if (Number.isInteger(focusIndex) && focusIndex >= 0 && focusIndex < operations.length) {
+    const before = toSafePoints(applyTransformPipeline(inputPoints, operations.slice(0, focusIndex)).points);
+    const after = toSafePoints(applyTransformPipeline(inputPoints, operations.slice(0, focusIndex + 1)).points);
+    const spanOf = (points) => Math.abs((points.at(-1)?.[0] ?? 0) - (points[0]?.[0] ?? 0));
+    const rateOf = (points) => (spanOf(points) > 1e-12 ? (count - 1) / spanOf(points) : 0);
+    focus = {
+      index: focusIndex,
+      before,
+      after,
+      beforeSpectrum: rateOf(before) ? estimateSpectrum(before, rateOf(before)) : [],
+      afterSpectrum: rateOf(after) ? estimateSpectrum(after, rateOf(after)) : [],
+      beforeMetrics: metricsFor(before),
+      afterMetrics: metricsFor(after),
+    };
+  }
 
   return {
     inputPoints,
     outputPoints,
-    spectrum: sampleRate ? estimateSpectrum(outputPoints, sampleRate) : [],
+    spectrum,
+    inputSpectrum,
+    sampleRate: inputRate,
+    dominant: { input: dominantFrequency(inputSpectrum), output: dominantFrequency(spectrum) },
+    focus,
     outputStyle: operations.some((operation) => operation.enabled && operation.type === 'sampling') ? 'samples' : 'line',
     metrics: { input: inputMetrics, output: outputMetrics },
     warnings,

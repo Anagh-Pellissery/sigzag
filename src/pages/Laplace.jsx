@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text } from '@react-three/drei';
+import { sceneFont } from '../features/studio/sceneFont.js';
 import * as THREE from 'three';
 import SignalsStudioPage from '../features/studio/SignalsStudioPage.jsx';
 
@@ -99,7 +100,7 @@ const PoleMarker = ({ position, label }) => {
         <boxGeometry args={[0.6, 0.1, 0.1]} />
         <meshStandardMaterial color="#ff003c" emissive="#ff003c" emissiveIntensity={0.5} />
       </mesh>
-      <Text position={[0, 0.5, 0]} fontSize={0.35} color="#ff003c">
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 0.5, 0]} fontSize={0.35} color="#ff003c">
         {label}
       </Text>
     </group>
@@ -114,7 +115,7 @@ const ZeroMarker = ({ position, label }) => {
         <torusGeometry args={[0.25, 0.05, 16, 32]} />
         <meshStandardMaterial color="#00f0ff" emissive="#00f0ff" emissiveIntensity={0.5} />
       </mesh>
-      <Text position={[0, 0.5, 0]} fontSize={0.35} color="#00f0ff">
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0, 0.5, 0]} fontSize={0.35} color="#00f0ff">
         {label}
       </Text>
     </group>
@@ -135,7 +136,7 @@ const LaplaceVisualizer = ({ poles, zeros, showSurface }) => {
         <cylinderGeometry args={[0.03, 0.03, 10, 16]} />
         <meshBasicMaterial color="#00ff88" />
       </mesh>
-      <Text position={[0.5, 0, 5.2]} fontSize={0.4} color="#00ff88">
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[0.5, 0, 5.2]} fontSize={0.4} color="#00ff88">
         jω (Imag Axis / Fourier Cut)
       </Text>
 
@@ -144,7 +145,7 @@ const LaplaceVisualizer = ({ poles, zeros, showSurface }) => {
         <cylinderGeometry args={[0.03, 0.03, 10, 16]} />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
-      <Text position={[5.3, 0, 0.3]} fontSize={0.4} color="#ffffff">
+      <Text font={sceneFont} renderOrder={10} material-depthTest={false} position={[5, 0.35, 0.3]} anchorX="right" fontSize={0.4} color="#ffffff">
         σ (Real Axis)
       </Text>
 
