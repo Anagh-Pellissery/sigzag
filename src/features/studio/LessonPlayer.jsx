@@ -35,7 +35,7 @@ export default function LessonPlayer({ lesson, initialState, onStateChange, onRe
       </div>
       <div className="lesson-progress" aria-label={`${Math.round(progress)} percent complete`}><i style={{ width: `${progress}%` }} /></div>
       <div className="lesson-stage">
-        <LessonVisual visual={active.visual} />
+        <LessonVisual visual={active.visual} progress={reducedMotion || state.complete ? 1 : Math.min(1, state.elapsed / active.duration)} />
         <div className="lesson-scene-label"><span>{active.visual.label}</span></div>
       </div>
       <div className="lesson-caption" aria-live="polite"><span>{String(state.sceneIndex + 1).padStart(2, '0')}</span><p>{active.caption}</p></div>

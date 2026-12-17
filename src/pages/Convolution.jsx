@@ -55,6 +55,8 @@ const ConvolutionVisualizer = ({ offset, signalF, ampF, lenF, signalG, ampG, len
     const geom = new THREE.ShapeGeometry(shape);
     return { productPoints: pts, productShapeGeom: geom };
   }, [offset, f, g]);
+  // A new overlap shape is built on every frame while playing; free the previous one on the GPU.
+  useEffect(() => () => productShapeGeom.dispose(), [productShapeGeom]);
 
   // Points for Convolution Result (f * g)(t) traced over time t
   const pointsConv = useMemo(() => {

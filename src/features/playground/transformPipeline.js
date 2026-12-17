@@ -25,6 +25,47 @@ function seededNoise(seed, index) {
   return ((value >>> 0) / 0xffffffff) * 2 - 1;
 }
 
+export const KERNEL_SHAPES = [
+  ['box', 'Moving average'],
+  ['triangle', 'Triangle'],
+  ['gaussian', 'Gaussian'],
+  ['echo', 'Echo'],
+  ['edge', 'Edge detector'],
+];
+
+// A kernel h(t) of a given width in seconds, sampled every dt seconds, as [sampleOffset, weight] taps.
+// Smoothing kernels are centred (no delay) and normalised to unit area, so they keep the signal's level.
+export function buildTimeKernel(shape, width, dt) {
+  const span = Math.max(dt, Math.abs(width));
+  const normalise = (taps) => {
+    const total = taps.reduce((sum, [, weight]) => sum + weight, 0) || 1;
+    return taps.map(([offset, weight]) => [offset, weight / total]);
+  };
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+  switch (shape) {
+    case 'triangle': {
+      const half = Math.max(1, Math.round(span / 2 / dt));
+      return normalise(range(-half, half).map((k) => [k, 1 - Math.abs(k) / (half + 1)]));
+    }
+    case 'gaussian': {
+      const sigma = Math.max(1, span / 4 / dt);
+      const reach = Math.ceil(3 * sigma);
+      return normalise(range(-reach, reach).map((k) => [k, Math.exp(-0.5 * (k / sigma) ** 2)]));
+    }
+    case 'echo': return [[0, 1], [Math.max(1, Math.round(span / dt)), 0.6]];
+    case 'edge': {
+      const half = Math.max(1, Math.round(span / 2 / dt));
+      return [[-half, 0.5], [half, -0.5]];
+    }
+    case 'box':
+    default: {
+      const count = Math.max(1, Math.round(span / dt));
+      const start = -Math.floor((count - 1) / 2);
+      return normalise(range(start, start + count - 1).map((k) => [k, 1]));
+    }
+  }
+}
+
 export function applyTransformPipeline(sourcePoints, operations = [], context = {}) {
   let points = sourcePoints.map(([x, y]) => [x, y]);
   const warnings = [];
@@ -97,10 +138,19 @@ export function applyTransformPipeline(sourcePoints, operations = [], context = 
         break;
       }
       case 'convolution': {
-        const kernel = Array.isArray(params.kernel) && params.kernel.length ? params.kernel.map((entry) => finite(entry, 0)) : [1];
-        points = points.map(([x], index) => [x, kernel.reduce((total, coefficient, offset) => {
-          const sample = points[index - offset]?.[1];
-          return total + (sample === null || sample === undefined ? 0 : sample) * coefficient;
+        // Taps are [sampleOffset, weight] pairs: y[n] = Σ weight · x[n − offset] (samples outside the window count as 0).
+        let taps;
+        if (params.shape) {
+          const dt = points.length > 1 ? Math.abs(points[1][0] - points[0][0]) : 0;
+          taps = dt > 0 ? buildTimeKernel(params.shape, finite(params.width, 0.2), dt) : [[0, 1]];
+        } else {
+          const kernel = Array.isArray(params.kernel) && params.kernel.length ? params.kernel.map((entry) => finite(entry, 0)) : [1];
+          taps = kernel.map((weight, offset) => [offset, weight]);
+        }
+        const source = points;
+        points = source.map(([x], index) => [x, taps.reduce((total, [offset, weight]) => {
+          const sample = source[index - offset]?.[1];
+          return total + (sample === null || sample === undefined ? 0 : sample) * weight;
         }, 0)]);
         break;
       }

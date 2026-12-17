@@ -16,12 +16,55 @@ const samplesPath = (samples, valueIndex = 1, scale = 65) => samples.map((sample
   return `${index ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`;
 }).join(' ');
 
+// Convolution lesson: x(τ) is a unit pulse on [−0.5, 0.5]; h is a ramp h(u) = 1 − u on [0, 1], so flipping it is visible.
+// The kernel h(t − τ) slides from t0 to t1 during the scene while y(t) = ∫ x(τ)h(t − τ)dτ is traced below.
+const CONV = { tauMin: -2.2, tauMax: 2.2, cx: 320, unit: 130, top: 128, topScale: 72, bottom: 268, bottomScale: 62 };
+const cx = (tau) => CONV.cx + tau * CONV.unit;
+const convOutput = (t) => {
+  const a = Math.max(-0.5, t - 1);
+  const b = Math.min(0.5, t);
+  return b <= a ? 0 : (1 - t) * (b - a) + (b * b - a * a) / 2;
+};
+const CONV_PEAK = Math.max(...Array.from({ length: 321 }, (_, i) => convOutput(-1.6 + (3.2 * i) / 320)));
+
+function ConvolutionLesson({ visual, progress }) {
+  const t = (visual.t0 ?? 0) + ((visual.t1 ?? visual.t0 ?? 0) - (visual.t0 ?? 0)) * progress;
+  const ty = (v) => CONV.top - v * CONV.topScale;
+  const pulse = `M${cx(CONV.tauMin)} ${ty(0)} L${cx(-0.5)} ${ty(0)} L${cx(-0.5)} ${ty(1)} L${cx(0.5)} ${ty(1)} L${cx(0.5)} ${ty(0)} L${cx(CONV.tauMax)} ${ty(0)}`;
+  const kernel = `M${cx(t - 1)} ${ty(0)} L${cx(t)} ${ty(1)} L${cx(t)} ${ty(0)}`;
+  const ghost = `M${cx(0)} ${ty(0)} L${cx(0)} ${ty(1)} L${cx(1)} ${ty(0)}`;
+  const a = Math.max(-0.5, t - 1);
+  const b = Math.min(0.5, t);
+  const product = b > a ? `M${cx(a)} ${ty(0)} L${cx(a)} ${ty(1 - t + a)} L${cx(b)} ${ty(1 - t + b)} L${cx(b)} ${ty(0)} Z` : '';
+  const by = (v) => CONV.bottom - (v / CONV_PEAK) * CONV.bottomScale;
+  const traced = Array.from({ length: 121 }, (_, i) => -1.6 + ((t + 1.6) * i) / 120);
+  const output = t > -1.6 ? traced.map((s, i) => `${i ? 'L' : 'M'}${cx(s).toFixed(1)} ${by(convOutput(s)).toFixed(1)}`).join(' ') : '';
+  return (
+    <svg className="lesson-svg lesson-convolve" viewBox="0 0 640 300" role="img" aria-label={`${visual.label}: the flipped kernel h(t − τ) at t = ${t.toFixed(2)} overlaps the input, and the overlap area becomes y(t).`}>
+      <line x1="20" x2="620" y1={ty(0)} y2={ty(0)} className="lesson-axis" />
+      <line x1="20" x2="620" y1={CONV.bottom} y2={CONV.bottom} className="lesson-axis" />
+      <line x1={cx(t)} x2={cx(t)} y1="40" y2={CONV.bottom} className="conv-t-line" />
+      {visual.ghost && <><path d={ghost} className="conv-ghost" /><text x={cx(1) + 6} y={ty(0.15)} className="conv-ghost-label">h(τ) before flipping</text></>}
+      {product && <path d={product} className="conv-product" />}
+      <path d={pulse} className="lesson-wave-primary" />
+      <path d={kernel} className="conv-kernel" />
+      {output && <path d={output} className="conv-output" />}
+      <circle cx={cx(t)} cy={by(convOutput(t))} r="5" className="conv-dot" />
+      <text x={cx(-0.5) - 8} y={ty(1.12)} textAnchor="end" className="conv-label conv-label-x">x(τ)</text>
+      <text x={cx(t) + 7} y={ty(0.5)} className="conv-label conv-label-h">h(t − τ)</text>
+      <text x="28" y={CONV.bottom - 70} className="conv-label conv-label-y">y(t) = area of the overlap</text>
+      <text x={cx(t) + 6} y={CONV.bottom + 18} className="conv-label">t = {t.toFixed(2)}</text>
+    </svg>
+  );
+}
+
 function Grid() {
   return <><path d="M0 75H640M0 150H640M0 225H640" className="lesson-grid-line" /><path d="M80 0V300M160 0V300M240 0V300M320 0V300M400 0V300M480 0V300M560 0V300" className="lesson-grid-line" /></>;
 }
 
-export function LessonVisual({ visual }) {
+export function LessonVisual({ visual, progress = 0 }) {
   const kind = visual.kind;
+  if (kind === 'convolve') return <ConvolutionLesson visual={visual} progress={progress} />;
   if (kind.startsWith('ant-')) return <AntennaLessonVisual visual={visual} />;
   if (kind === 'blocks') {
     const names = ['Source', 'Transmit', 'Channel', 'Receive', 'Meaning'];

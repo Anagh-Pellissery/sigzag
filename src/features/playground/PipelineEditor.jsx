@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { defaultParams, operationCatalog, operationCategories, operationSummary, paramSpec } from './operationCatalog.js';
+import { buildTimeKernel, KERNEL_SHAPES } from './transformPipeline.js';
 
 const labelOf = (type) => operationCatalog[type]?.label ?? type;
 const fmtHz = (value) => (value >= 10 ? value.toFixed(0) : value.toFixed(1));
@@ -16,19 +17,28 @@ function ParameterEditor({ operation, dispatch, sampleRate }) {
       </label>
     );
   }
-  if (entry?.kernelParam) {
+  if (Array.isArray(operation.params.kernel) && !operation.params.shape) {
     return (
       <div className="pipeline-param">
-        <label htmlFor={`kernel-${operation.id}`}><span>Kernel h[k]</span></label>
+        <label htmlFor={`kernel-${operation.id}`}><span>Kernel h[k] (one weight per sample)</span></label>
         <input id={`kernel-${operation.id}`} type="text" spellCheck="false" value={operation.draftKernel ?? operation.params.kernel.join(', ')} onChange={(event) => dispatch({ type: 'updateOperationKernel', id: operation.id, value: event.target.value })} />
-        <div className="kernel-presets">
-          {entry.kernelPresets.map(([name, kernel]) => <button type="button" key={name} onClick={() => dispatch({ type: 'updateOperationKernel', id: operation.id, value: kernel.join(', ') })}>{name}</button>)}
-        </div>
         {operation.error && <span className="pipeline-error" role="status">{operation.error}</span>}
       </div>
     );
   }
-  return Object.entries(operation.params).filter(([, value]) => typeof value === 'number').map(([name, value]) => {
+  const shapePicker = entry?.shapeParam && (
+    <div className="pipeline-param">
+      <span>Kernel shape h(t)</span>
+      <div className="kernel-presets" role="radiogroup" aria-label="Kernel shape">
+        {KERNEL_SHAPES.map(([shape, label]) => (
+          <button key={shape} type="button" role="radio" aria-checked={operation.params.shape === shape} className={operation.params.shape === shape ? 'is-active' : ''}
+            onClick={() => dispatch({ type: 'updateOperation', id: operation.id, params: { shape } })}>{label}</button>
+        ))}
+      </div>
+      <KernelPreview shape={operation.params.shape} width={operation.params.width} />
+    </div>
+  );
+  const sliders = Object.entries(operation.params).filter(([, value]) => typeof value === 'number').map(([name, value]) => {
     const spec = paramSpec(operation.type, name);
     return (
       <label className="pipeline-param" key={name}>
@@ -41,6 +51,30 @@ function ParameterEditor({ operation, dispatch, sampleRate }) {
       </label>
     );
   });
+  return <>{shapePicker}{sliders}</>;
+}
+
+const PREVIEW = { from: -0.4, to: 0.7, width: 260, height: 56, dt: 0.004 };
+
+function KernelPreview({ shape, width }) {
+  const taps = buildTimeKernel(shape, width ?? 0.2, PREVIEW.dt);
+  const toX = (t) => ((t - PREVIEW.from) / (PREVIEW.to - PREVIEW.from)) * PREVIEW.width;
+  const peak = Math.max(...taps.map(([, w]) => Math.abs(w)), 1e-9);
+  const base = shape === 'edge' ? PREVIEW.height / 2 : PREVIEW.height - 8;
+  const scale = shape === 'edge' ? PREVIEW.height / 2 - 6 : PREVIEW.height - 16;
+  const toY = (w) => base - (w / peak) * scale;
+  const impulses = shape === 'echo' || shape === 'edge';
+  const area = impulses ? '' : `M${toX(taps[0][0] * PREVIEW.dt)} ${base} ${taps.map(([k, w]) => `L${toX(k * PREVIEW.dt).toFixed(1)} ${toY(w).toFixed(1)}`).join(' ')} L${toX(taps.at(-1)[0] * PREVIEW.dt)} ${base} Z`;
+  return (
+    <svg className="kernel-preview" viewBox={`0 0 ${PREVIEW.width} ${PREVIEW.height}`} role="img" aria-label={`Kernel h(t): ${shape}, ${width} seconds wide`}>
+      <line x1="0" x2={PREVIEW.width} y1={base} y2={base} className="kp-axis" />
+      <line x1={toX(0)} x2={toX(0)} y1="2" y2={PREVIEW.height} className="kp-zero" />
+      <text x={toX(0) + 3} y="11" className="kp-label">t = 0</text>
+      {impulses
+        ? taps.map(([k, w]) => <g key={k}><line x1={toX(k * PREVIEW.dt)} x2={toX(k * PREVIEW.dt)} y1={base} y2={toY(w)} className="kp-stem" /><circle cx={toX(k * PREVIEW.dt)} cy={toY(w)} r="3" className="kp-dot" /></g>)
+        : <path d={area} className="kp-area" />}
+    </svg>
+  );
 }
 
 export default function PipelineEditor({ state, dispatch, focusId, onFocus, sampleRate }) {

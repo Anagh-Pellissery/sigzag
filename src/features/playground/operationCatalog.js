@@ -1,3 +1,7 @@
+import { KERNEL_SHAPES } from './transformPipeline.js';
+
+const KERNEL_LABELS = Object.fromEntries(KERNEL_SHAPES);
+
 // Teaching metadata for every transformation the playground can apply.
 // Kept as plain data so the UI, tests, and guided experiments share one source of truth.
 
@@ -91,17 +95,13 @@ export const operationCatalog = {
   },
   convolution: {
     label: 'Convolution (filter)', category: 'system', icon: '⊛',
-    formula: 'y[n] = Σ h[k] · x[n − k]',
-    description: 'Slides a small kernel h across the signal and sums the weighted neighbours. This is how a digital filter works.',
-    notice: 'An averaging kernel smooths the signal and lowers the high-frequency part of the spectrum.',
-    kernelParam: true, default: { kernel: [0.25, 0.5, 0.25] },
-    kernelPresets: [
-      ['Smooth', [0.25, 0.5, 0.25]],
-      ['Average of 7', [1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7].map((v) => Number(v.toFixed(3)))],
-      ['Edge detector', [1, -1]],
-      ['Echo', [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6]],
-    ],
+    formula: 'y(t) = ∫ x(τ) · h(t − τ) dτ',
+    description: 'Flips the kernel h, slides it across the signal, and adds up the overlap at every moment. This is exactly what the Convolution simulator shows, and it is how every filter works.',
+    notice: 'A wider smoothing kernel spreads sharp edges out further and removes more high-frequency content. An echo kernel adds a delayed copy.',
+    shapeParam: true, default: { shape: 'box', width: 0.2 },
+    params: { width: { label: 'Kernel width', unit: 's', min: 0.02, max: 0.6, step: 0.01, default: 0.2 } },
   },
+
 };
 
 export function defaultParams(type) {
@@ -129,7 +129,7 @@ export function operationSummary(operation) {
     case 'am': return `f꜀ ${p.carrierFrequency} Hz · μ ${p.index}`;
     case 'fm': return `f꜀ ${p.carrierFrequency} Hz · Δf ${p.deviation}`;
     case 'noise': return `level ${p.amplitude}`;
-    case 'convolution': return `${p.kernel?.length ?? 0}-tap kernel`;
+    case 'convolution': return p.shape ? `${KERNEL_LABELS[p.shape] ?? p.shape} · ${p.width} s` : `${p.kernel?.length ?? 0}-tap kernel`;
     default: return '';
   }
 }
@@ -153,9 +153,9 @@ export const experiments = [
   {
     id: 'denoise', title: 'Filter out the noise', level: 'Systems',
     goal: 'A moving-average filter trades sharpness for smoothness.',
-    steps: ['Bypass the filter to see the raw noisy signal.', 'Enable it again and compare the spectra: high frequencies drop.', 'Try the “Average of 7” kernel for a stronger effect.'],
+    steps: ['Bypass the filter to see the raw noisy signal.', 'Enable it again and compare the spectra: high frequencies drop.', 'Widen the kernel, or switch it to Gaussian, and watch the trade-off.'],
     preset: { type: 'sine', amplitude: 1, frequency: 2, phase: 0 },
-    operations: [op('noise', { amplitude: 0.35 }), op('convolution', { kernel: [0.2, 0.2, 0.2, 0.2, 0.2] })],
+    operations: [op('noise', { amplitude: 0.35 }), op('convolution', { shape: 'box', width: 0.06 })],
   },
   {
     id: 'staircase', title: 'Hear the staircase (quantization)', level: 'Sampling',

@@ -2037,3 +2037,26 @@ text.ant-dim-amber { fill: var(--accent-amber); }
 @media screen and (max-width: 680px) {
   .navbar { position: relative; }
 }
+
+/* Convolution kernel picker and h(t) preview */
+.kernel-presets button.is-active { color: #fff; border-color: rgba(0,240,255,.5); background: rgba(0,240,255,.1); }
+.kernel-preview { display: block; width: 100%; height: auto; margin-top: .35rem; border-radius: 6px; background: rgba(0,0,0,.3); }
+.kp-axis { stroke: rgba(255,255,255,.2); stroke-width: 1; }
+.kp-zero { stroke: rgba(255,191,72,.5); stroke-width: 1; stroke-dasharray: 3 3; }
+.kp-label { fill: #8d9198; font: 9px Inter, sans-serif; }
+.kp-area { fill: rgba(155,123,255,.25); stroke: var(--accent-violet); stroke-width: 1.5; }
+.kp-stem { stroke: var(--accent-violet); stroke-width: 2; }
+.kp-dot { fill: var(--accent-violet); }
+
+/* Convolution lesson */
+.conv-kernel { fill: none; stroke: var(--accent-magenta); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.conv-ghost { fill: none; stroke: rgba(255,0,60,.45); stroke-width: 2; stroke-dasharray: 6 5; }
+.conv-product { fill: rgba(255,234,0,.32); stroke: #ffea00; stroke-width: 1.5; }
+.conv-output { fill: none; stroke: #3bf3a1; stroke-width: 3; stroke-linejoin: round; }
+.conv-dot { fill: #ffea00; }
+.conv-t-line { stroke: rgba(255,234,0,.35); stroke-width: 1; stroke-dasharray: 4 4; }
+.lesson-svg .conv-label { fill: #c9cdd2; font-size: 13px; }
+.lesson-svg .conv-label-x { fill: var(--accent-cyan); }
+.lesson-svg .conv-label-h { fill: #ff5c7f; }
+.lesson-svg .conv-label-y { fill: #3bf3a1; }
+.lesson-svg .conv-ghost-label { fill: rgba(255,92,127,.75); font-size: 11px; }

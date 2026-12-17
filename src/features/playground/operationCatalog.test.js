@@ -64,3 +64,26 @@ test('axis helpers produce round, readable values', () => {
   assert.deepEqual(ticks([-1, 1], 4), [-1, -0.5, 0, 0.5, 1]);
   assert.deepEqual(ticks([0, 20], 4), [0, 5, 10, 15, 20]);
 });
+
+test('time-based convolution kernels: unit area, centred, and sized in seconds', async () => {
+  const { buildTimeKernel } = await import('./transformPipeline.js');
+  const dt = 2 / 511;
+  for (const shape of ['box', 'triangle', 'gaussian']) {
+    const taps = buildTimeKernel(shape, 0.4, dt);
+    assert.ok(Math.abs(taps.reduce((sum, [, weight]) => sum + weight, 0) - 1) < 1e-9, `${shape} keeps the level`);
+    const centre = taps.reduce((sum, [offset, weight]) => sum + offset * weight, 0);
+    assert.ok(Math.abs(centre) <= 0.5, `${shape} adds no delay`);
+  }
+  assert.deepEqual(buildTimeKernel('echo', 0.4, dt).map(([offset]) => offset), [0, Math.round(0.4 / dt)]);
+});
+
+test('the Convolution topic starter visibly changes its input (regression)', async () => {
+  const { getTopicDefinition } = await import('../studio/topicCatalog.js');
+  const state = createPlaygroundState(getTopicDefinition('convolution').playgroundStarter);
+  const result = runSignalEngine({ ast: state.lastValidAst, domain: state.domain, resolution: state.resolution, operations: state.operations });
+  const changed = result.inputPoints.reduce((max, [, y], i) => Math.max(max, Math.abs(y - result.outputPoints[i][1])), 0);
+  assert.ok(changed > 0.3, `largest change between input and output is ${changed}`);
+  // pulse ⊛ box: the output edges ramp instead of jumping (the classic trapezoid)
+  const at = (t) => result.outputPoints[Math.round(((t + 1) / 2) * (state.resolution - 1))][1];
+  assert.ok(at(0) > 0.95 && at(-0.4) > 0.3 && at(-0.4) < 0.7 && at(-0.75) < 0.05);
+});
